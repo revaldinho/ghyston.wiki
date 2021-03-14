@@ -14,7 +14,7 @@ The Goram CPU is not yet included here.
 
 ### System Plan
 
-![system_plan](/Volumes/home/richarde/Documents/Development/git/ghyston.wiki/system_plan.png)
+![system_plan](system_plan.png)
 
 The diagram above shows an outline plan for the Ghyston/Goram CPU system.
 
@@ -59,7 +59,7 @@ The CPU can be built either with a 3 stage or a 2 stage pipeline.
 
 #### Three Stage Pipe Version
 
-![Ghyston3Pipe](/Volumes/home/richarde/Documents/Development/git/ghyston.wiki/Ghyston3Pipe.png)
+![Ghyston3Pipe](Ghyston3Pipe.png)
 
 The pipe organisation is a follows
 
@@ -75,7 +75,7 @@ Any results completed in stage 3 need to be bypassed through to the following in
 
 #### Two Stage Pipe Version
 
-![Ghyston2Pipe](/Volumes/home/richarde/Documents/Development/git/ghyston.wiki/Ghyston2Pipe.png)
+![Ghyston2Pipe](Ghyston2Pipe.png)
 
 The alternative two stage pipe organisation is a follows
 
@@ -88,7 +88,7 @@ The advantage of the two stage pipeline, is reduced instruction latency. Followi
 
 #### Ghyston Instruction Set
 
-![GhystonInstrSet](/Volumes/home/richarde/Documents/Development/git/ghyston.wiki/GhystonInstrSet.png)
+![GhystonInstrSet](GhystonInstrSet.png)
 
 Instructions with red background have not yet been implemented.
 
@@ -105,7 +105,7 @@ The following instructions have optional `defines in the code
 
 All instructions in the table above are mapped to one of the following instruction formats.
 
-![GhystonInstrFormats](/Volumes/home/richarde/Documents/Development/git/ghyston.wiki/GhystonInstrFormats.png)
+![GhystonInstrFormats](GhystonInstrFormats.png)
 
 #### Memory Handling
 
@@ -128,7 +128,7 @@ Data memory addresses operate as follows
 
 This addressing scheme is shown in the diagram below
 
-![DataAddressing](/Volumes/home/richarde/Documents/Development/git/ghyston.wiki/DataAddressing.png)
+![DataAddressing](DataAddressing.png)
 
 Bytes are in little endian order - the least signficant byte is held in the lowest bits of a word wide memory	
 
