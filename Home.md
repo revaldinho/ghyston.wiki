@@ -18,10 +18,8 @@ The Ghyston CPU is still in development and instruction set may change.
 
 The Goram CPU is not yet included here.
 
-## Contents
 - [Ghyston & Goram - CPUs for FPGAs](#ghyston---goram---cpus-for-fpgas)
   * [Status](#status)
-  * [Contents](#contents)
   * [System Plan](#system-plan)
   * [The CPU Cores](#the-cpu-cores)
   * [The Ghyston CPU](#the-ghyston-cpu)
@@ -30,9 +28,6 @@ The Goram CPU is not yet included here.
     + [Pipe-Lining Options](#pipe-lining-options)
       - [Three Stage Pipe Version](#three-stage-pipe-version)
       - [Two Stage Pipe Version](#two-stage-pipe-version)
-      - [Memory Handling](#memory-handling)
-        * [Instruction Memory](#instruction-memory)
-        * [Data Memory](#data-memory)
     + [Ghyston Instruction Set](#ghyston-instruction-set)
       - [Instruction Set Summary](#instruction-set-summary)
       - [Ghyston Instruction Word Format](#ghyston-instruction-word-format)
@@ -44,7 +39,6 @@ The Goram CPU is not yet included here.
         * [BCLR - clear bit](#bclr---clear-bit)
         * [BSET - set bit](#bset---set-bit)
         * [BTST - test bit](#btst---test-bit)
-        * [BRA - branch relative to PC on condition](#bra---branch-relative-to-pc-on-condition)
         * [CMP - compare](#cmp---compare)
         * [DJNZ - decrement register and jump if non-zero](#djnz---decrement-register-and-jump-if-non-zero)
         * [JMP - unconditional jump to new program location](#jmp---unconditional-jump-to-new-program-location)
@@ -68,14 +62,15 @@ The Goram CPU is not yet included here.
         * [SUB - subtraction](#sub---subtraction)
         * [XOR - bitwise logical XOR](#xor---bitwise-logical-xor)
   * [The Ghyston Assembler](#the-ghyston-assembler)
-        * [Assembler Directives](#assembler-directives)
-        * [Comments](#comments)
-        * [Macros](#macros)
-        * [EQU](#equ)
-        * [LABEL](#label)
-        * [BYTE, HALF, WORD](#byte--half--word)
-        * [ALIGN, WALIGN](#align--walign)
-        * [STRINGs](#strings)
+    + [Instruction Synonyms](#instruction-synonyms)
+      - [Comments](#comments)
+      - [Macros](#macros)
+    + [Assembler Directives](#assembler-directives)
+      - [EQU](#equ)
+      - [LABEL](#label)
+      - [BYTE, HALF, WORD](#byte--half--word)
+      - [ALIGN, WALIGN](#align--walign)
+      - [STRINGs](#strings)
     + [Example Code](#example-code)
 
 ## System Plan
@@ -205,42 +200,6 @@ The alternative two stage pipe organisation is a follows
 The overall arrangement is very similar to the 3 pipe version, except that the instruction fetch and decoding/register reads has all been squashed into a single cycle. This works well when all instructions come from local memory - the overall cycle time is still limited by ALU operations bypassing through the register file to subsequent instructions. In the case where instructions are fetched from slower RAM, so some complex arrangement of difference source (e.g. TCM, cache, external memory) then it may be better to revert to the 3 pipe version, allocating an entire cycle for the instruction fetch.
 
 The advantage of the two stage pipeline, is reduced instruction latency. Following every branch instruction, all following instruction in the pipe need to be invalidated and the pipeline starts to fill again from the first stage. The two stage pipe is quicker to refill compared with the three stage pipe.
-
-#### Memory Handling
-
-##### Instruction Memory					
-
-All instruction memory addressing is WORD oriented.				
-
-Long Call/Jump instructions can address up to 256K words with an immediate operand.	
-
-A larger address space is addressable when using register based EAD calculations.				
-					
-
-##### Data Memory					
-
-Ghyston is a load/store machine: only load and store instructions can access data memory.
-
-Data memory addresses operate as follows		
-
-- Word-wide loads and stores treat addresses as Word Addresses
-- Half-wide loads and stores treat addresses as half-word addresses			
-- Byte wide loads and stores treat addresses as byte addresses		
-
-This addressing scheme is shown in the diagram below
-
-![DataAddressing](DataAddressing.png)
-
-Bytes are in little endian order - the least signficant byte is held in the lowest bits of a word wide memory	
-
-Internal logic ensures that sub-words are shifted to the correct data output bits when writing to RAM.
-
-Sub words reads always write data to the lowest significant byte(s) of a register, and zero extend higher bytes.			
-
-All sub-word accesses must be aligned on subword boundaries. Misaligned accesses will wrap-around within the word size			
-
-Load/Store instructions can only address up to 16K units of memory using an immediate operand but a larger address space is addressable when using registers.				
-For best performance a 32bit wide memory should be directly connected to the CPU, but if restricting programs to only half or byte wide load/store operations, then a narrower memory can be used instead. In the planned system a memory controller will present a 32bit wide interface to the CPU and will deal with any slow or narrow memory accesses by stalling the CPU while assembling the required data words.	
 
 ### Ghyston Instruction Set
 
@@ -393,21 +352,6 @@ Condition Codes
 | ---- | ---- | ---- | ---- |
 |      | x    |      | Y    |
 
-##### BRA - branch relative to PC on condition
-
-```
-BRA <cond> Rs1
-BRA <cond> imm10
-```
-
-PC <- (cond==True) ? PC + operand : PC+1
-
-Evaluation the condition code and if true then branch to a location relative to the PC.
-
-A 10 bit immediate can be used for one of the operands. This is sign-extended to 32 bits, allowing a numeric range of -512 <= imm10 < 512.
-
-Condition codes are not affected by the branch instruction.
-
 ##### CMP - compare
 
 ```
@@ -469,7 +413,7 @@ Evaluate the condition code and if true then branch to a location relative to th
 
 A 10 bit immediate can be used for one of the operands. This is sign-extended to 32 bits, allowing a numeric offset of -512 <= imm10 < 512.
 
-The JR instruction is also used to return from subroutines, jumping to the value of the link register (R14) with zero offset. The assembler provides a 'RET Rd' synonym for this instruction.
+Most often the jump is made relative to the PC (R15). 
 
 Condition codes are not affected by jump instructions.
 
@@ -855,17 +799,23 @@ The assembler runs in three passes
 2. Evaluation of expressions and calculation of all labels
 3. code generation
 
-##### Assembler Directives
+### Instruction Synonyms
 
-The assembler is based on the previous OPC project code, providing macros (including local labels), and other directive as follows
+The assembler provides a number of synonyms which can be used to save some typing and make the intentions of the code clearer.
 
-##### Comments
+| Synonym        | Equivalent Code    | Notes |
+| -------------- | ------------------ | ----- | 
+| BRA [Rs|Imm]   | JR AL R15,[Rs|Imm] | Branch unconditionally relative to PC |
+| BRA CC [Rs|Imm]   | JR CC R15,[Rs|Imm] | Branch conditionally relative to PC |
+| RET [Rs]       | JR AL Rs           | Return from subroutine using Rlink (R14) unless another register is specified |
+
+#### Comments
 
 Comments starting with either a semi-colon or a hash symbol can be placed anywhere on a line. All text to the right hand side of the comment symbol is ignored.
 
 The semi-colon is the preferred comment symbol. This makes it easier to combine the assembler with a preprocessor such as filepp or cpp, to handle more sophisticated macro processing and conditional code expansion.
 
-##### Macros
+#### Macros
 
 ```
 MACRO  name ( op0, op1  ...)
@@ -885,7 +835,11 @@ MACRO  WRDIG( _reg_or_data_ )
 ENDMACRO
 ```
 
-##### EQU
+### Assembler Directives
+
+The assembler is based on the previous OPC project code, providing macros (including local labels), and other directive as follows
+
+#### EQU
 
 ```
 EQU	     	RESULTS, <python expression>
@@ -893,7 +847,7 @@ EQU	     	RESULTS, <python expression>
 
 EQU can be used to define numeric tokens. The assembler uses the Python parser to evaluate the expression, so any valid python can be used where all other tokens or labels are considered numeric variables.
 
-##### LABEL
+#### LABEL
 
 ```
 LABEL:
@@ -901,7 +855,7 @@ LABEL:
 
 Label definitions appear as the first field on a line, followed by a colon. 
 
-##### BYTE, HALF, WORD
+#### BYTE, HALF, WORD
 
 ```
 WORD  <python expression>, <python expression> ...
@@ -913,11 +867,11 @@ Data can be generated using the WORD, HALF and BYTE directives. Each of these ca
 
 *NB The current version of the assembler only creates data for the instruction memory - these directives are not useful in this situation, but will be more useful once the assembler is updated to generate separate code and data segments.*
 
-##### ALIGN, WALIGN
+#### ALIGN, WALIGN
 
 The ALIGN, WALIGN directives are still available, forcing code to be aligned to word boundaries after any use of BYTE or STRING directives.
 
-##### STRINGs
+#### STRINGs
 
 The assembler provides three different ways of generating string data
 
