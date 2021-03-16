@@ -103,7 +103,7 @@ There are a couple of different CPU designs in this project to choose between.
 
 Ghyston is the first, and currently only available CPU. This is a fully pipelined, Harvard Architecture CPU with a 24bit instruction word and a 32bit data word. The CPU is still experimental and there are many `defines in the Verilog code to enable different features and instructions. For example it can be built with either a 2 stage or a 3 stage pipeline, and several instruction types including a single cycle 18x18 multiplier are optional compile time choices.
 
-Goram is planned to be a more sophisticated design. Again, this will be fully pipelines but will have a longer pipe and the ability to complete load/store operations out of sequence. It's likely that Goram will be a 16b instruction word/32 bit data word design, to make better use of the limited RAM in the cheaper FPGAs, but this is still under consideration.
+Goram is planned to be a more sophisticated design. Again, this will be fully pipelined but will have a longer pipe and the ability to complete load/store operations out of sequence. It's likely that Goram will be a 16b instruction word/32 bit data word design, to make better use of the limited RAM in the cheaper FPGAs, but this is still under consideration. 
 
 The system will also accommodate the OPC6 and OPC7 CPUs. These CPUs are used as a reference in many comparisons for performance and FPGA utilization.
 
@@ -170,7 +170,7 @@ Ghyston offers conditional branch and jump unstructions where conditions can be 
 | AL | 1  | Always - unconditional |
 
 
-### Pipe-Lining Options
+### Pipe-Line Options
 
 The CPU can be built either with a 3 stage or a 2 stage pipeline.
 
@@ -178,7 +178,7 @@ The CPU can be built either with a 3 stage or a 2 stage pipeline.
 
 ![Ghyston3Pipe](Ghyston3Pipe.png)
 
-The pipe organisation is a follows
+The pipe organisation is as follows
 
 1. Instruction fetch
 2. Decoding and register reads (two operands)
@@ -192,14 +192,16 @@ Any results completed in stage 3 need to be bypassed through to the following in
 
 ![Ghyston2Pipe](Ghyston2Pipe.png)
 
-The alternative two stage pipe organisation is a follows
+The alternative two stage pipe organisation is as follows
 
 1. Instruction fetch/Decoding and register reads (two operands)
 2. ALU execution or Data memory load/store
 
-The overall arrangement is very similar to the 3 pipe version, except that the instruction fetch and decoding/register reads has all been squashed into a single cycle. This works well when all instructions come from local memory - the overall cycle time is still limited by ALU operations bypassing through the register file to subsequent instructions. In the case where instructions are fetched from slower RAM, so some complex arrangement of difference source (e.g. TCM, cache, external memory) then it may be better to revert to the 3 pipe version, allocating an entire cycle for the instruction fetch.
+The overall arrangement is very similar to the 3 pipe version, except that the instruction fetch and decoding/register reads have all been squashed into a single cycle. This works well when all instructions come from local memory - the overall cycle time is still limited by ALU operations bypassing through the register file. In the case where instructions are fetched from slower RAM, or some complex arrangement of different sources (e.g. TCM, cache, external memory) then it may be better to revert to the 3 pipe version, allocating an entire cycle for the instruction fetch.
 
-The advantage of the two stage pipeline, is reduced instruction latency. Following every branch instruction, all following instruction in the pipe need to be invalidated and the pipeline starts to fill again from the first stage. The two stage pipe is quicker to refill compared with the three stage pipe.
+The advantage of the two stage pipeline, is reduced instruction latency.
+
+Following every branch taken, all instructions already in the pipe need to be invalidated and the pipeline starts to fill again from the first stage. The two stage pipe is obviously quicker to refill than the three stage pipe.
 
 ### Ghyston Instruction Set
 
@@ -210,13 +212,14 @@ The following table provides a brief summary of the Ghyston instruction set.
 
 Instructions with red background have not yet been implemented.
 
-The following instructions have optional `defines in the code
+The following instructions have optional `defines in the code and may or may not be included in the final cut.
 
 - DJNZ
-  - evaluating cycle efficiency/code reduction vs MHz and LUT usage
+  - currently evaluating cycle efficiency/code reduction vs MHz and LUT usage
 - MUL
   - when implemented as an 18x18 multiplier in Spartan 6, max speed is limited to ~100MHz
   - when implemented as a 32x32 in Spartan 6, max speed is limited to ~75MHz
+    o full 32x32b multplication is probably best implemented as a co-processor instruction for this particular project
 - Shift Operations
   - a full barrel shifter is provided but still evaluating whether limiting shift distance to 0-15bits is better than a full 0-31bit shifter. In the Spartan 6 CPU, the larger distance becomes the CPU critical path.	
 
@@ -739,7 +742,7 @@ XOR Rd, Rs1, Rs2
 XOR Rd, Rs1, imm10
 ```
 
-Rd <- Rs1 | operand2
+Rd <- Rs1 ^ operand2
 
 Perform a bitwise logical XOR of the two operands and store the result in the destination register.
 
