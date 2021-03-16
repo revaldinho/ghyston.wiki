@@ -808,8 +808,8 @@ The assembler provides a number of synonyms which can be used to save some typin
 
 | Synonym        | Equivalent Code    | Notes |
 | -------------- | ------------------ | ----- | 
-| BRA [Rs|Imm]   | JR AL R15,[Rs|Imm] | Branch unconditionally relative to PC |
-| BRA CC [Rs|Imm]   | JR CC R15,[Rs|Imm] | Branch conditionally relative to PC |
+| BRA [Rs or Imm]   | JR AL R15,[Rs or Imm] | Branch unconditionally relative to PC |
+| BRA CC [Rs or Imm]   | JR CC R15,[Rs or Imm] | Branch conditionally relative to PC |
 | RET [Rs]       | JR AL Rs           | Return from subroutine using Rlink (R14) unless another register is specified |
 
 #### Comments
