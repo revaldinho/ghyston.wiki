@@ -327,9 +327,8 @@ Condition Codes
 ##### BSET - set bit
 
 ```
-BCLR     Rd, Rs1, Rs2
-BCLR     Rd, Rs1, imm
-
+BSET     Rd, Rs1, Rs2
+BSET     Rd, Rs1, imm
 ```
 Copy the value held in Rs1 to Rd, with the bit indexed by the second operand set.
 
@@ -342,9 +341,8 @@ Condition Codes
 ##### BTST - test bit
 
 ```
-BCLR     Rs1, Rs2
-BCLR     Rs1, imm
-
+BTST     Rs1, Rs2
+BTST     Rs1, imm
 ```
 
 Test the bit of Rs1 indexed by the second operand, setting the Zero bit if clear, and resetting it if set.
@@ -507,50 +505,6 @@ Condition Codes
 | - | - | - | - |
 |   | Y |   | Y |
 
-##### LMOV - long immediate move
-
-```
-MOV Rd, imm16
-```
-
-Rd <- operand & 0xFFFF
-
-Load the destination register with an immediate value.
-
-A 16 bit immediate is used, zero-extended to 32 bits, allowing a numeric range of 0 <= immediate < 65536.
-
-Condition Codes
-
-| V | S | C | Z |
-| - | - | - | - |
-|   | 0 |   | Y |
-
-##### LMOVT - long immediate move top
-
-```
-MOVT Rd, imm16
-```
-
-Rd <- (operand & 0xFFFF) <<16 | Rd[15:0]
-
-Load the upper half-word of the destination register with an immediate value, retaining the value already in place in the lower half.
-
-A 16 bit immediate is used, zero-extended to 32 bits, allowing a numeric range of 0 <= immediate < 65536.
-
-LMOV and LMOVT can be used together to load full 32bit immediate values into a register, e.g.
-
-```
-MOV     R4, 0x1234
-MOVT    R4, 0x5678
-```
-leaves the 32bit value 0x56781234 in register R4
-
-Condition Codes
-
-| V | S | C | Z |
-| - | - | - | - |
-|   | Y |   | Y |
-
 ##### LSR - logical shift right
 
 ```
@@ -576,14 +530,11 @@ Condition Codes
 
 ```
 MOV Rd, Rs1
-MOV Rd, imm14
 ```
 
 Rd <- operand
 
-Load the destination register with either a copy of the contents of a source register, or an immediate value.
-
-A 14 bit immediate can be used. This is zero-extended to 32 bits, allowing a numeric range of 0 <= immediate < 16384.
+Load the destination register with either a copy of the contents of a source register.
 
 Condition Codes
 
@@ -591,6 +542,50 @@ Condition Codes
 | - | - | - | - |
 |   | Y  |   | Y |
 
+##### MOVI - long immediate move
+
+```
+MOVI Rd, imm16
+```
+
+Rd <- operand & 0xFFFF
+
+Load the destination register with an immediate value.
+
+A 16 bit immediate is used, zero-extended to 32 bits, allowing a numeric range of 0 <= immediate < 65536.
+
+Condition Codes
+
+| V    | S    | C    | Z    |
+| ---- | ---- | ---- | ---- |
+|      | 0    |      | Y    |
+
+##### MOVTI - long immediate move top
+
+```
+MOVTI Rd, imm16
+```
+
+Rd <- (operand & 0xFFFF) <<16 | Rd[15:0]
+
+Load the upper half-word of the destination register with an immediate value, retaining the value already in place in the lower half.
+
+A 16 bit immediate is used, zero-extended to 32 bits, allowing a numeric range of 0 <= immediate < 65536.
+
+MOVI and LMOVTI can be used together to load full 32bit immediate values into a register, e.g.
+
+```
+MOVI     R4, 0x1234
+MOVTI    R4, 0x5678
+```
+
+leaves the 32bit value 0x56781234 in register R4
+
+Condition Codes
+
+| V    | S    | C    | Z    |
+| ---- | ---- | ---- | ---- |
+|      | Y    |      | Y    |
 
 ##### MUL - multiply
 
@@ -610,6 +605,23 @@ Condition Codes
 | V | S | C | Z |
 | - | - | - | - |
 | Y | Y | Y | Y |
+
+##### NOT - bitwise logical inversion
+
+```
+NOT Rd, Rs1
+```
+
+Rd <- ~Rs1
+
+Invert all bits from the source register and write the result to the destination register.
+
+Condition Codes
+
+| V    | S    | C    | Z    |
+| ---- | ---- | ---- | ---- |
+|      | Y    |      | Y    |
+
 
 
 ##### OR - bitwise logical OR
@@ -807,10 +819,15 @@ The assembler runs in three passes
 The assembler provides a number of synonyms which can be used to save some typing and make the intentions of the code clearer.
 
 | Synonym        | Equivalent Code    | Notes |
-| -------------- | ------------------ | ----- | 
+| -------------- | ------------------ | ----- |
 | BRA [Rs or Imm]   | JR AL R15,[Rs or Imm] | Branch unconditionally relative to PC |
 | BRA CC [Rs or Imm]   | JR CC R15,[Rs or Imm] | Branch conditionally relative to PC |
 | RET [Rs]       | JR AL Rs           | Return from subroutine using Rlink (R14) unless another register is specified |
+| MOV Rd, imm | MOVI Rd, Imm | load register with 16b immediate value |
+
+### Assembler Directives
+
+The assembler is based on the previous OPC project code, providing macros (including local labels), and other directive as follows
 
 #### Comments
 
@@ -838,9 +855,7 @@ MACRO  WRDIG( _reg_or_data_ )
 ENDMACRO
 ```
 
-### Assembler Directives
 
-The assembler is based on the previous OPC project code, providing macros (including local labels), and other directive as follows
 
 #### EQU
 
@@ -894,7 +909,7 @@ PBSTRING (Pascal byte string) works as BSTRING, but precedes the STRING data wit
 
 ### Example Code
 
-The best way to show the assembler syntax is with some code. Below is a listing for the complete Pi spigot program.
+The best way to show the assembler syntax is with some code. Below is an assembled listing for the complete Pi spigot program.
 
 ```
 # -----------------------------------------------------------------------------
