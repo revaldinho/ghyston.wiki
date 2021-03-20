@@ -375,6 +375,8 @@ Condition Codes
 
 ##### DJNZ - decrement register and jump if non-zero
 
+_PROVISIONAL INSTRUCTION_
+
 ```
 DJNZ Rs1, Rs2
 DJNZ Rs1, imm10
@@ -609,6 +611,8 @@ Condition Codes
 
 ##### NOT - bitwise logical inversion
 
+_PROVISIONAL INSTRUCTION_
+
 ```
 NOT Rd, Rs1
 ```
@@ -622,8 +626,6 @@ Condition Codes
 | V    | S    | C    | Z    |
 | ---- | ---- | ---- | ---- |
 |      | Y    |      | Y    |
-
-
 
 ##### OR - bitwise logical OR
 
