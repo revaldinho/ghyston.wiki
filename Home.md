@@ -39,7 +39,7 @@ The Goram CPU is not yet included here.
         * [BSET - set bit](#bset---set-bit)
         * [BTST - test bit](#btst---test-bit)
         * [CMP - compare](#cmp---compare)
-        * [DJNZ - decrement register and jump if non-zero _PROVISIONAL INSTRUCTION_](#djnz---decrement-register-and-jump-if-non-zero--provisional-instruction-)
+        * [DJNZ - decrement register and jump if non-zero](#djnz---decrement-register-and-jump-if-non-zero)
         * [JMP - unconditional jump to new program location](#jmp---unconditional-jump-to-new-program-location)
         * [JR - branch relative to register on condition](#jr---branch-relative-to-register-on-condition)
         * [JRSR - jump to subroutine relative to register on condition](#jrsr---jump-to-subroutine-relative-to-register-on-condition)
@@ -51,8 +51,8 @@ The Goram CPU is not yet included here.
         * [MOV - register move](#mov---register-move)
         * [MOVI - long immediate move](#movi---long-immediate-move)
         * [MOVTI - long immediate move top](#movti---long-immediate-move-top)
-        * [MUL - multiply  _PROVISIONAL INSTRUCTION_](#mul---multiply---provisional-instruction-)
-        * [NEG - Negate - 2's complement inversion _PROVISIONAL INSTRUCTION_](#neg---negate---2-s-complement-inversion--provisional-instruction-)
+        * [MUL - multiply](#mul---multiply)
+        * [NEG - Negate - 2's complement inversion](#neg---negate---2-s-complement-inversion)
         * [OR - bitwise logical OR](#or---bitwise-logical-or)
         * [ROL - rotate left through carry](#rol---rotate-left-through-carry)
         * [ROR - rotate right through carry](#ror---rotate-right-through-carry)
@@ -355,7 +355,9 @@ Condition Codes
 | - | - | - | - |
 | Y | Y | Y | Y |
 
-##### DJNZ - decrement register and jump if non-zero _PROVISIONAL INSTRUCTION_
+##### DJNZ - decrement register and jump if non-zero
+
+_PROVISIONAL INSTRUCTION_
 
 ```
 DJNZ Rs1, Rs2
@@ -576,7 +578,9 @@ Condition Codes
 | ---- | ---- | ---- | ---- |
 |      | Y    |      | Y    |
 
-##### MUL - multiply  _PROVISIONAL INSTRUCTION_
+##### MUL - multiply
+
+_PROVISIONAL INSTRUCTION_
 
 ```
 MUL Rd, Rs1, Rs2
@@ -595,7 +599,9 @@ Condition Codes
 | - | - | - | - |
 | Y | Y | Y | Y |
 
-##### NEG - Negate - 2's complement inversion _PROVISIONAL INSTRUCTION_
+##### NEG - Negate - 2's complement inversion
+
+_PROVISIONAL INSTRUCTION_
 
 ```
 NEG Rd, Rs1
