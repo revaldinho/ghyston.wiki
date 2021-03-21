@@ -40,7 +40,7 @@ The Goram CPU is not yet included here.
         * [BSET - set bit](#bset---set-bit)
         * [BTST - test bit](#btst---test-bit)
         * [CMP - compare](#cmp---compare)
-        * [DJNZ - decrement register and jump if non-zero](#djnz---decrement-register-and-jump-if-non-zero)
+        * [DJNZ - decrement register and jump if non-zero _PROVISIONAL INSTRUCTION_ ](#djnz---decrement-register-and-jump-if-non-zero)
         * [JMP - unconditional jump to new program location](#jmp---unconditional-jump-to-new-program-location)
         * [JR - branch relative to register on condition](#jr---branch-relative-to-register-on-condition)
         * [JRSR - jump to subroutine relative to register on condition](#jrsr---jump-to-subroutine-relative-to-register-on-condition)
@@ -52,8 +52,8 @@ The Goram CPU is not yet included here.
         * [MOV - register move](#mov---register-move)
         * [MOVI - long immediate move](#movi---long-immediate-move)
         * [MOVTI - long immediate move top](#movti---long-immediate-move-top)
-        * [MUL - multiply](#mul---multiply)
-        * [NOT - bitwise logical inversion](#not---bitwise-logical-inversion)
+        * [MUL - multiply  _PROVISIONAL INSTRUCTION_ ](#mul---multiply)
+        * [NEG - Negate - 2's complement inversion _PROVISIONAL INSTRUCTION_](#neg---negate---2-s-complement-inversion--provisional-instruction-)
         * [OR - bitwise logical OR](#or---bitwise-logical-or)
         * [ROL - rotate left through carry](#rol---rotate-left-through-carry)
         * [ROR - rotate right through carry](#ror---rotate-right-through-carry)
@@ -206,27 +206,9 @@ Following every branch taken, all instructions already in the pipe need to be in
 
 ### Ghyston Instruction Set
 
-#### Instruction Set Summary
-The following table provides a brief summary of the Ghyston instruction set.
-
-![GhystonInstrSet](GhystonInstrSet.png)
-
-Instructions with red background have not yet been implemented.
-
-The following instructions have optional `defines in the code and may or may not be included in the final cut.
-
-- DJNZ
-  - currently evaluating cycle efficiency/code reduction vs MHz and LUT usage
-- MUL
-  - when implemented as an 18x18 multiplier in Spartan 6, max speed is limited to ~100MHz
-  - when implemented as a 32x32 in Spartan 6, max speed is limited to ~75MHz
-    o full 32x32b multplication is probably best implemented as a co-processor instruction for this particular project
-- Shift Operations
-  - a full barrel shifter is provided but still evaluating whether limiting shift distance to 0-15bits is better than a full 0-31bit shifter. In the Spartan 6 CPU, the larger distance becomes the CPU critical path.	
-
 #### Ghyston Instruction Word Format
 
-All instructions in the table above are mapped to one of the following instruction formats.
+All instructions are mapped to one of the following instruction formats.
 
 ![GhystonInstrFormats](GhystonInstrFormats.png)
 
@@ -373,9 +355,7 @@ Condition Codes
 | - | - | - | - |
 | Y | Y | Y | Y |
 
-##### DJNZ - decrement register and jump if non-zero
-
-_PROVISIONAL INSTRUCTION_
+##### DJNZ - decrement register and jump if non-zero _PROVISIONAL INSTRUCTION_
 
 ```
 DJNZ Rs1, Rs2
@@ -468,7 +448,9 @@ Condition Codes
 
 | V | S | C | Z |
 | - | - | - | - |
-|   | 0 |   | Y |
+|   |   |   |   |
+
+Flags are not changed by load operations
 
 ##### LDH - load half-word from memory
 
@@ -487,7 +469,9 @@ Condition Codes
 
 | V | S | C | Z |
 | - | - | - | - |
-|   | 0 |   | Y |
+|   |   |   |   |
+
+Flags are not changed by load operations
 
 ##### LDW - load word from memory
 
@@ -506,7 +490,9 @@ Condition Codes
 
 | V | S | C | Z |
 | - | - | - | - |
-|   | Y |   | Y |
+|   |   |   |   |
+
+Flags are not changed by load operations
 
 ##### LSR - logical shift right
 
@@ -590,7 +576,7 @@ Condition Codes
 | ---- | ---- | ---- | ---- |
 |      | Y    |      | Y    |
 
-##### MUL - multiply
+##### MUL - multiply  _PROVISIONAL INSTRUCTION_
 
 ```
 MUL Rd, Rs1, Rs2
@@ -609,23 +595,21 @@ Condition Codes
 | - | - | - | - |
 | Y | Y | Y | Y |
 
-##### NOT - bitwise logical inversion
-
-_PROVISIONAL INSTRUCTION_
+##### NEG - Negate - 2's complement inversion _PROVISIONAL INSTRUCTION_
 
 ```
-NOT Rd, Rs1
+NEG Rd, Rs1
 ```
 
-Rd <- ~Rs1
+Rd <- - Rs1
 
-Invert all bits from the source register and write the result to the destination register.
+Perform a two's complement inversion of the data in Rs1 and write the result to Rd.
 
 Condition Codes
 
 | V    | S    | C    | Z    |
 | ---- | ---- | ---- | ---- |
-|      | Y    |      | Y    |
+|  Y   | Y    |  Y   | Y    |
 
 ##### OR - bitwise logical OR
 
@@ -757,9 +741,16 @@ XOR Rd, Rs1, Rs2
 XOR Rd, Rs1, imm10
 ```
 
-Rd <- Rs1 ^ operand2
+Rd <- ~ (Rs1 ^ operand2)
 
-Perform a bitwise logical XOR of the two operands and store the result in the destination register.
+Perform a bitwise logical XOR of the two operands and store the result in the destination register. Bits are resolved according to the following table
+
+| Rs1 |  Operand 2 | Result |
+| --- | ---------- | ------ |
+|  0   |      0    |   0   |
+|  0   |      1    |   1   |
+|  1   |      0    |   1   |
+|  1   |      1    |   0   |
 
 A 10 bit immediate can be used for one of the operands. This is zero-extended to 32 bits, allowing a range of 0-0x3FF to be specified.
 
@@ -769,6 +760,13 @@ Condition Codes
 | - | - | - | - |
 |   | Y | 0 | Y |
 
+
+### Provisional Instructions
+
+Several instructions in the list above are marked as provisional. These may eventually be dropped from the instruction set if they
+don't provide sufficient benefit for the cost in MHz or FPGA resources for implementing them.
+
+For example, although a barrel shifter is defined, implementing one with a full 0-31 bit shift distance becomes a critical timing path item. Reducing the maximum shift distance to the range 0-15 looks like a better choice.
 
 ## The Ghyston Assembler 
 
