@@ -204,17 +204,15 @@ The advantage of the two stage pipeline, is reduced instruction latency.
 
 Following every branch taken, all instructions already in the pipe need to be invalidated and the pipeline starts to fill again from the first stage. The two stage pipe is obviously quicker to refill than the three stage pipe.
 
-### Ghyston Instruction Set
-
-#### Ghyston Instruction Word Format
+### Ghyston Instruction Word Format
 
 All instructions are mapped to one of the following instruction formats.
 
 ![GhystonInstrFormats](GhystonInstrFormats.png)
 
-#### Instruction Set Descriptions
+### Ghyston Instruction Set
 
-##### ADD - addition
+#### ADD - addition
 
 ```
 ADD Rd, Rs1, Rs2
@@ -233,7 +231,9 @@ Condition Codes
 | - | - | - | - |
 | Y | Y | Y | Y |
 
-##### AND - bitwise logical AND
+------
+
+#### AND - bitwise logical AND
 
 ```
 AND Rd, Rs1, Rs2
@@ -252,7 +252,9 @@ Condition Codes
 | - | - | - | - |
 |   | Y | 0 | Y |
 
-##### ASL - arithmetic shift left
+------
+
+#### ASL - arithmetic shift left
 
 ```
 ASL     Rd, Rs1, Rs2
@@ -273,7 +275,9 @@ Condition Codes
 | - | - | - | - |
 |   | Y | Y | Y |
 
-##### ASR - arithmetic shift right
+------
+
+#### ASR - arithmetic shift right
 
 ```
 ASR     Rd, Rs1, Rs2
@@ -293,7 +297,9 @@ Condition Codes
 | - | - | - | - |
 |   | Y | Y | Y |
 
-##### BCLR - clear bit
+------
+
+#### BCLR - clear bit
 
 ```
 BCLR     Rd, Rs1, Rs2
@@ -307,7 +313,9 @@ Condition Codes
 | - | - | - | - |
 |   | Y |   | Y |
 
-##### BSET - set bit
+------
+
+#### BSET - set bit
 
 ```
 BSET     Rd, Rs1, Rs2
@@ -321,7 +329,9 @@ Condition Codes
 | - | - | - | - |
 |   | Y |   | Y |
 
-##### BTST - test bit
+------
+
+#### BTST - test bit
 
 ```
 BTST     Rs1, Rs2
@@ -336,7 +346,9 @@ Condition Codes
 | ---- | ---- | ---- | ---- |
 |      | x    |      | Y    |
 
-##### CMP - compare
+------
+
+#### CMP - compare
 
 ```
 CMP Rd, Rs1, Rs2
@@ -355,7 +367,9 @@ Condition Codes
 | - | - | - | - |
 | Y | Y | Y | Y |
 
-##### DJNZ - decrement register and jump if non-zero
+------
+
+#### DJNZ - decrement register and jump if non-zero
 
 _PROVISIONAL INSTRUCTION_
 
@@ -371,7 +385,9 @@ A 10 bit immediate can be used for the second operand. This is sign-extended to 
 
 None of the flags are affected by this instruction.
 
-##### JMP - unconditional jump to new program location
+------
+
+#### JMP - unconditional jump to new program location
 
 ```
 JMP Rs1
@@ -386,7 +402,9 @@ An 18 bit immediate operand can be used. This is zero-extended to 32bits, allowi
 
 Condition codes are not affected by the jump instruction.
 
-##### JR - branch relative to register on condition
+------
+
+#### JR - branch relative to register on condition
 
 ```
 JR <cond> Rs1, Rs2
@@ -403,7 +421,9 @@ Most often the jump is made relative to the PC (R15).
 
 Condition codes are not affected by jump instructions.
 
-##### JRSR - jump to subroutine relative to register on condition
+------
+
+#### JRSR - jump to subroutine relative to register on condition
 
 ```
 JRSR <cond> Rs1, Rs2
@@ -418,7 +438,9 @@ A 10 bit immediate can be used for one of the operands. This is sign-extended to
 
 Condition codes are not affected by jump instructions.
 
-##### JSR - unconditional jump to subroutine
+------
+
+#### JSR - unconditional jump to subroutine
 
 ```
 JSR Rs1
@@ -433,7 +455,9 @@ An 18 bit immediate operand can be used. This is zero-extended to 32bits, allowi
 
 Condition codes are not affected by jump instructions.
 
-##### LDB - load byte from memory
+------
+
+#### LDB - load byte from memory
 
 ```
 LDB Rd, Rs1
@@ -454,7 +478,9 @@ Condition Codes
 
 Flags are not changed by load operations
 
-##### LDH - load half-word from memory
+------
+
+#### LDH - load half-word from memory
 
 ```
 LDH Rd, Rs1
@@ -475,7 +501,9 @@ Condition Codes
 
 Flags are not changed by load operations
 
-##### LDW - load word from memory
+------
+
+#### LDW - load word from memory
 
 ```
 LDW Rd, Rs1
@@ -496,7 +524,9 @@ Condition Codes
 
 Flags are not changed by load operations
 
-##### LSR - logical shift right
+------
+
+#### LSR - logical shift right
 
 ```
 LSR     Rd, Rs1, Rs2
@@ -517,7 +547,9 @@ Condition Codes
 |   | 0 | Y | Y |
 
 
-##### MOV - register move
+------
+
+#### MOV - register move
 
 ```
 MOV Rd, Rs1
@@ -533,7 +565,9 @@ Condition Codes
 | - | - | - | - |
 |   | Y  |   | Y |
 
-##### MOVI - long immediate move
+------
+
+#### MOVI - long immediate move
 
 ```
 MOVI Rd, imm16
@@ -551,7 +585,9 @@ Condition Codes
 | ---- | ---- | ---- | ---- |
 |      | 0    |      | Y    |
 
-##### MOVTI - long immediate move top
+------
+
+#### MOVTI - long immediate move top
 
 ```
 MOVTI Rd, imm16
@@ -578,7 +614,9 @@ Condition Codes
 | ---- | ---- | ---- | ---- |
 |      | Y    |      | Y    |
 
-##### MUL - multiply
+------
+
+#### MUL - multiply
 
 _PROVISIONAL INSTRUCTION_
 
@@ -599,7 +637,9 @@ Condition Codes
 | - | - | - | - |
 | Y | Y | Y | Y |
 
-##### NEG - Negate - 2's complement inversion
+------
+
+#### NEG - Negate - 2's complement inversion
 
 _PROVISIONAL INSTRUCTION_
 
@@ -617,7 +657,9 @@ Condition Codes
 | ---- | ---- | ---- | ---- |
 |  Y   | Y    |  Y   | Y    |
 
-##### OR - bitwise logical OR
+------
+
+#### OR - bitwise logical OR
 
 ```
 OR Rd, Rs1, Rs2
@@ -636,7 +678,9 @@ Condition Codes
 | - | - | - | - |
 |   | Y | 0 | Y |
 
-##### ROL - rotate left through carry
+------
+
+#### ROL - rotate left through carry
 
 ```
 ROL     Rd, Rs1, Rs2
@@ -654,7 +698,9 @@ Condition Codes
 | - | - | - | - |
 |   | Y | Y | Y |
 
-##### ROR - rotate right through carry
+------
+
+#### ROR - rotate right through carry
 
 ```
 ROR     Rd, Rs1, Rs2
@@ -672,7 +718,9 @@ Condition Codes
 | - | - | - | - |
 |   | Y | Y | Y |
 
-##### STB - store byte to memory
+------
+
+#### STB - store byte to memory
 
 ```
 STB Rd, Rs1
@@ -689,7 +737,9 @@ When writing to subwords in a 32b wide data RAM, byte enables are used to ensure
 
 Condition codes are not affected by store operations.
 
-##### STH - store half-word to memory
+------
+
+#### STH - store half-word to memory
 
 ```
 STH Rd, Rs1
@@ -706,7 +756,9 @@ When writing to subwords in a 32b wide data RAM, byte enables are used to ensure
 
 Condition codes are not affected by store operations.
 
-##### STW - store word from memory
+------
+
+#### STW - store word from memory
 
 ```
 LDW Rd, Rs1
@@ -721,7 +773,9 @@ A 14 bit immediate can be used. This is zero-extended to 32 bits, allowing a num
 
 Condition codes are not affected by store operations.
 
-##### SUB - subtraction
+------
+
+#### SUB - subtraction
 
 ```
 SUB Rd, Rs1, Rs2
@@ -740,7 +794,9 @@ Condition Codes
 | - | - | - | - |
 | Y | Y | Y | Y |
 
-##### XOR - bitwise logical XOR
+------
+
+#### XOR - bitwise logical XOR
 
 ```
 XOR Rd, Rs1, Rs2
