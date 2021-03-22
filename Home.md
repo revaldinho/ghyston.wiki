@@ -28,45 +28,46 @@ The Goram CPU is not yet included here.
     + [Pipe-Line Options](#pipe-line-options)
       - [Three Stage Pipe Version](#three-stage-pipe-version)
       - [Two Stage Pipe Version](#two-stage-pipe-version)
+    + [Ghyston Instruction Word Format](#ghyston-instruction-word-format)
     + [Ghyston Instruction Set](#ghyston-instruction-set)
-      - [Ghyston Instruction Word Format](#ghyston-instruction-word-format)
-      - [Instruction Set Descriptions](#instruction-set-descriptions)
-        * [ADD - addition](#add---addition)
-        * [AND - bitwise logical AND](#and---bitwise-logical-and)
-        * [ASL - arithmetic shift left](#asl---arithmetic-shift-left)
-        * [ASR - arithmetic shift right](#asr---arithmetic-shift-right)
-        * [BCLR - clear bit](#bclr---clear-bit)
-        * [BSET - set bit](#bset---set-bit)
-        * [BTST - test bit](#btst---test-bit)
-        * [CMP - compare](#cmp---compare)
-        * [DJNZ - decrement register and jump if non-zero](#djnz---decrement-register-and-jump-if-non-zero)
-        * [JMP - unconditional jump to new program location](#jmp---unconditional-jump-to-new-program-location)
-        * [JR - branch relative to register on condition](#jr---branch-relative-to-register-on-condition)
-        * [JRSR - jump to subroutine relative to register on condition](#jrsr---jump-to-subroutine-relative-to-register-on-condition)
-        * [JSR - unconditional jump to subroutine](#jsr---unconditional-jump-to-subroutine)
-        * [LDB - load byte from memory](#ldb---load-byte-from-memory)
-        * [LDH - load half-word from memory](#ldh---load-half-word-from-memory)
-        * [LDW - load word from memory](#ldw---load-word-from-memory)
-        * [LSR - logical shift right](#lsr---logical-shift-right)
-        * [MOV - register move](#mov---register-move)
-        * [MOVI - long immediate move](#movi---long-immediate-move)
-        * [MOVTI - long immediate move top](#movti---long-immediate-move-top)
-        * [MUL - multiply](#mul---multiply)
-        * [NEG - Negate - 2's complement inversion](#neg---negate---2-s-complement-inversion)
-        * [OR - bitwise logical OR](#or---bitwise-logical-or)
-        * [ROL - rotate left through carry](#rol---rotate-left-through-carry)
-        * [ROR - rotate right through carry](#ror---rotate-right-through-carry)
-        * [STB - store byte to memory](#stb---store-byte-to-memory)
-        * [STH - store half-word to memory](#sth---store-half-word-to-memory)
-        * [STW - store word from memory](#stw---store-word-from-memory)
-        * [SUB - subtraction](#sub---subtraction)
-        * [XOR - bitwise logical XOR](#xor---bitwise-logical-xor)
+      - [ADD - addition](#add---addition)
+      - [AND - bitwise logical AND](#and---bitwise-logical-and)
+      - [ASL - arithmetic shift left](#asl---arithmetic-shift-left)
+      - [ASR - arithmetic shift right](#asr---arithmetic-shift-right)
+      - [BCLR - clear bit](#bclr---clear-bit)
+      - [BSET - set bit](#bset---set-bit)
+      - [BTST - test bit](#btst---test-bit)
+      - [CMP - compare](#cmp---compare)
+      - [DJNZ - decrement register and jump if non-zero](#djnz---decrement-register-and-jump-if-non-zero)
+      - [JMP - unconditional jump to new program location](#jmp---unconditional-jump-to-new-program-location)
+      - [JR - branch relative to register on condition](#jr---branch-relative-to-register-on-condition)
+      - [JRSR - jump to subroutine relative to register on condition](#jrsr---jump-to-subroutine-relative-to-register-on-condition)
+      - [JSR - unconditional jump to subroutine](#jsr---unconditional-jump-to-subroutine)
+      - [LDB - load byte from memory](#ldb---load-byte-from-memory)
+      - [LDH - load half-word from memory](#ldh---load-half-word-from-memory)
+      - [LDW - load word from memory](#ldw---load-word-from-memory)
+      - [LSR - logical shift right](#lsr---logical-shift-right)
+      - [MOV - register move](#mov---register-move)
+      - [MOVI - long immediate move](#movi---long-immediate-move)
+      - [MOVTI - long immediate move top](#movti---long-immediate-move-top)
+      - [MUL - multiply](#mul---multiply)
+      - [NEG - Negate - 2's complement inversion](#neg---negate---2-s-complement-inversion)
+      - [OR - bitwise logical OR](#or---bitwise-logical-or)
+      - [ROL - rotate left through carry](#rol---rotate-left-through-carry)
+      - [ROR - rotate right through carry](#ror---rotate-right-through-carry)
+      - [STB - store byte to memory](#stb---store-byte-to-memory)
+      - [STH - store half-word to memory](#sth---store-half-word-to-memory)
+      - [STW - store word from memory](#stw---store-word-from-memory)
+      - [SUB - subtraction](#sub---subtraction)
+      - [XOR - bitwise logical XOR](#xor---bitwise-logical-xor)
     + [Provisional Instructions](#provisional-instructions)
   * [The Ghyston Assembler](#the-ghyston-assembler)
     + [Instruction Synonyms](#instruction-synonyms)
     + [Assembler Directives](#assembler-directives)
       - [Comments](#comments)
       - [Macros](#macros)
+      - [CODE](#code)
+      - [DATA](#data)
       - [EQU](#equ)
       - [LABEL](#label)
       - [BYTE, HALF, WORD](#byte--half--word)
@@ -849,7 +850,11 @@ OPTIONAL SWITCHES ::
 
   -o --output    <filename>      specify file name for assembled code
 
-  -g --format    <bin|hex>       set the file format for the assembled code
+  -d --data      <filename>      specify file name for data segment
+                                 - if not supplied data will use the same filename
+                                   as the code, but with a .data suffix
+
+  -g --format    <bin|hex>       set the file format for the assembled code and data
                                  - default is hex
 
   -n --nolisting                 suppress the listing to stdout while the
@@ -918,7 +923,26 @@ MACRO  WRDIG( _reg_or_data_ )
 ENDMACRO
 ```
 
+#### CODE
 
+```
+CODE
+```
+
+CODE switches the assembler to use the code segment of memory. The assembler starts in this mode
+if the keyword is omitted.
+
+Warnings are produced when data-oriented directives, such as STRING, are assembled into the code segment.
+
+#### DATA
+
+```
+DATA
+```
+
+DATA switches the assembler to use the data segment of memory. 
+
+Warnings are produced when code is assembled into the DATA segment.
 
 #### EQU
 
@@ -946,8 +970,6 @@ HALF <python expression>, <python expression> ...
 
 Data can be generated using the WORD, HALF and BYTE directives. Each of these can be followed by a comma separated series of python expressions defining the numeric values
 
-*NB The current version of the assembler only creates data for the instruction memory - these directives are not useful in this situation, but will be more useful once the assembler is updated to generate separate code and data segments.*
-
 #### ALIGN, WALIGN
 
 The ALIGN, WALIGN directives are still available, forcing code to be aligned to word boundaries after any use of BYTE or STRING directives.
@@ -957,9 +979,9 @@ The ALIGN, WALIGN directives are still available, forcing code to be aligned to 
 The assembler provides three different ways of generating string data
 
 ```
-STRING     "string"
-BSTRING    "string"
-PBSTRING	 "string"
+STRING          "string\0"
+BSTRING         "string\0"
+PBSTRING	"string"
 ```
 
 STRING distributes the string data as one ASCII character per word, filling words in ascending order with the characters from left to right.
@@ -968,11 +990,9 @@ BSTRING (Byte string) distributes the string data as one ASCII character per byt
 
 PBSTRING (Pascal byte string) works as BSTRING, but precedes the STRING data with a single byte holding the string length.
 
-*NB The current version of the assembler only creates data for the instruction memory - these directives are not useful in this situation, but will be more useful once the assembler is updated to generate separate code and data segments.*
-
 ### Example Code
 
-The best way to show the assembler syntax is with some code. Below is an assembled listing for the complete Pi spigot program.
+The best way to show the assembler syntax is with some code. Below is an assembled listing for the "Hello, World" test program.
 
 ```
 # -----------------------------------------------------------------------------
@@ -982,406 +1002,190 @@ The best way to show the assembler syntax is with some code. Below is an assembl
 # ADDRESS : CODE   : SOURCE
 #---------:--------:-----------------------------------------------------------
 
-00000000             ;filepp: Checking for file: pi-spigot-rev.s...found!
-00000000             ;filepp: Added input file: "pi-spigot-rev.s"
-00000000             ;filepp: Output file:
-00000000             ;filepp: Parsing pi-spigot-rev.s...
-00000000                     ;;
-00000000                     ;; Program to generate Pi using the Spigot Algorithm from
-00000000                     ;;
-00000000                     ;; http://web.archive.org/web/20110716080608/http://www.mathpropress.com/stan/bibliography/spigot.pdf
-00000000                     ;;
-00000000                     ;; Full 32b version, with collect-9s algorithm for correcting pre-digit overflow
-00000000                     ;;
-00000000                     ;; Translated from the OPC7 version.
-00000000             
-00000000                     ;; define this to optimize for hardware multiplier but limited to 18x18 operation
-00000000             ;pi-spigot-rev.s:11: Defined "MUL18X18" to be "1"
-00000000                     ;; Need to define one and only one of the following defines for the division
-00000000                     ;; #define NOUNROLL_UDIV
-00000000                     ;; #define UNROLL_UDIV2 1
-00000000             ;pi-spigot-rev.s:15: Defined "UNROLL_UDIV4" to be "1"
-00000000                     ;; #define UNROLL_UDIV8 1
-00000000                     ;;  Define this if full 0-31 place shifts are implemented
-00000000                     ;; #define SHIFT_32
-00000000                     ;; Define this if native DJNZ is implemented
-00000000             ;pi-spigot-rev.s:20: Defined "DJNZ_INSTR" to be "1"
-00000000             ; MACRO   WRCH( _reg_or_data_ )
-00000000             ;         mov     r1, _reg_or_data_
-00000000             ;         jsr     oswrch
-00000000             ; ENDMACRO
-00000000             
-00000000             ; MACRO   WRDIG( _reg_or_data_ )
-00000000             ;         mov     r1, _reg_or_data_
-00000000             ;         add     r1, r1, 48
-00000000             ;         jsr     oswrch
-00000000             ; ENDMACRO
-00000000             
-00000000             ; MACRO   HALT( )
-00000000             ;         movi    r0, 0xFFFF
-00000000             ;         movti   r0, 0x00FF
-00000000             ;         sto     r0, r0
-00000000             ; ENDMACRO
-00000000             
-00000000             ; MACRO   DJNZ ( _reg_, _label_)
-00000000             ; ;pi-spigot-rev.s:39: Ifdef: DJNZ_INSTR defined
-00000000             ;         djnz    _reg_, _reg_, _label_
-00000000             ; ENDMACRO
-00000000                     ; Register Map
-00000000                     ; (r15  = PC)
-00000000                     ; r14   = stack pointer
-00000000                     ; r13   = link register
-00000000                     ; r12   = inner loop counter
-00000000                     ; r11   = Q (Result)
-00000000                     ; r10   = denominator
-00000000                     ; r9    = outer loop counter
-00000000                     ; r8    = predigit
-00000000                     ; r7    = remainder pointer
-00000000                     ; r6    = nines counter
-00000000                     ; r5    = c
-00000000                     ; r3,r4 = local registers
-00000000                     ; r1,r2 = temporary registers, parameters and return registers
-00000000                     ; (r0   =0)
-00000000             
-00000000                     EQU     digits,   16          ; 16
-00000000                     EQU     cols,     1+(digits*10//3)            ; 1 + (digits * 10/3)
-00000000             
-00000000   18d000            mov     r13,r0                ; Initialise r13 to stop PUSH/POP ever loading Xs to stack for regression runs
-00000001   1fe3fe            mov     r14, 0x0FFE           ; Set stack to grow down from here for monitor
-00000002   1c0001            mov     r0, output_data       ; setup a variable to point to the output data area
-00000003   340000            sto.w   r0, output_ptr
-00000004             
-00000004   580040            jmp     start                ; Program start at 0x1000 for use with monitor/copro
-00000005             
-00000005                     ORG     0x100
-00000100             start:
-00000100   1c8000            mov     r8,0
-00000101   1c4000            mov     r4,0
-00000102   1c5000            mov     r5,0                 ; zero C
-00000103             
-00000103                     ;; trivial banner
-00000103             ;        WRCH    (0x4f)
-00000103   1c101f            mov     r1, 0x4f
-00000104   5f005d            jsr     oswrch
-00000105             ;        WRCH    (0x6b)
-00000105   1e101b            mov     r1, 0x6b
-00000106   5f005d            jsr     oswrch
-00000107             ;        WRCH    (0x20)
-00000107   1e1000            mov     r1, 0x20
-00000108   5f005d            jsr     oswrch
-00000109             
-00000109   1c6000            mov     r6,0                    ; zero nines counter
-0000010a                                                     ; Initialise remainder/denominator array using temp vars
-0000010a   1c2002            mov     r2,2                    ; r2=const 2 for initialisation, used as data for rem[] and increment val
-0000010b   1f3046            mov     r3,cols+remain-1        ; loop counter i starts at index = 1
-0000010c   300230    L1:     sto.w   r2,r3                   ; store remainder value to pointer
-0000010d   ac3301            sub     r3, r3, 1               ; next loop counter
-0000010e   f40340            cmp     r3, remain-1
-0000010f   471ffd            bra nz  L1
-00000110             
-00000110   1d9000            mov     r9,digits               ; set up outer loop counter (digits)
-00000111   1cb000    L3:     mov     r11,0                   ; r11 = Q
-00000112                     ;
-00000112                     ; All loop counters count down from
-00000112                     ; RHS of the arrays in this loop
-00000112                     ;
-00000112   1fc005            mov     r12,cols-1              ; r4 inner loop counter
-00000113   1f7046            mov     r7,remain+cols-1
-00000114   1ea01b            mov     r10,(cols-1)*2 + 1      ; initial denominator at furthest column + 2 (pre decrement before use)
-00000115             
-00000115             L4:
-00000115             ;pi-spigot-rev.s:103: Ifdef: MUL18X18 defined
-00000115   98bbc0            mul     r11, r11, r12           ; Q <- Q * i
-00000116   102070            ld.w    r2,r7                   ; r2 <- *remptr = r[i]
-00000117             ;pi-spigot-rev.s:112: Ifdef: MUL18X18 defined
-00000117   9c120a            mul     r1, r2, 10
-00000118   acaa02            sub     r10, r10, 2             ; next denominator
-00000119   a01b10            add     r1,r11,r1               ; Q <- Q + (r[i]*10)
-0000011a   1820a0            mov     r2,r10
-0000011b   5d0058            jsr     udiv1632                ; Compute Q % denom, Q // denom
-0000011c   18b010            mov     r11,r1                  ; Q<- Quotient
-0000011d   300270            sto.w   r2, r7                  ; rem[i] <- r2
-0000011e   ac7701            sub     r7, r7, 1               ; dec remptr
-0000011f             ;        DJNZ    (r12, L4)               ; decr loop counter and loop again if not zero
-0000011f             ;pi-spigot-rev.s:39: Ifdef: DJNZ_INSTR defined
-0000011f   57ccf6            djnz    r12, r12, L4
-00000120             
-00000120   1810b0    L10:    mov     r1,r11                  ; result (Q) = C + Q//10
-00000121   1c200a            mov     r2,10
-00000122   5d0058            jsr     udiv1632
-00000123   a0b150            add     r11,r1,r5               ; result (Q) = quotient + C
-00000124   185020            mov     r5,r2                   ; (new) C = remainder from division
-00000125             
-00000125   f40b09            cmp     r11,9                   ; Is result a 9 ?
-00000126   441f03            bra nz  L4b                     ; No, move on
-00000127   a46601            add     r6, r6, 1               ; Yes, increment 9s counter
-00000128             ;        DJNZ    (r9, L3)                ; dec loop counter and loop again if non zero
-00000128             ;pi-spigot-rev.s:39: Ifdef: DJNZ_INSTR defined
-00000128   5699f9            djnz    r9, r9, L3
-00000129             
-00000129   f40b0a    L4b:    cmp     r11,10                  ; Is result 10 and needing correction?
-0000012a   441f0a            bra nz  SDCL5                   ; if no correction needed then continue else start corrections
-0000012b   a48801            add     r8, r8, 1               ; increment predigit
-0000012c   1cb000            mov     r11,0                   ; Zero result
-0000012d             ;        WRDIG   (r8)                    ; write predigit as ASCII
-0000012d   181080            mov     r1, r8
-0000012e   a71100            add     r1, r1, 48
-0000012f   5f005d            jsr     oswrch
-00000130   f40600            cmp     r6, 0
-00000131   4d1f0d            bsr  nz PRINTZEROES             ; Now write out any nines as 0s
-00000132   1880b0            mov     r8,r11                  ; set predigit = Q
-00000133             ;        DJNZ    (r9, L3)                ; dec loop counter and loop again if non zero
-00000133             ;pi-spigot-rev.s:39: Ifdef: DJNZ_INSTR defined
-00000133   5599fe            djnz    r9, r9, L3
-00000134             
-00000134   f50900    SDCL5:  cmp     r9,digits
-00000135   440f0a            bra z   SDCL6b                  ; if first digit nothing to print yet
-00000136             ;SDCL8:  WRDIG   (r8)                    ; write predigit as ASCII
-00000136             SDCL8:
-00000136   181080            mov     r1, r8
-00000137   a71100            add     r1, r1, 48
-00000138   5f005d            jsr     oswrch
-00000139   f40600            cmp     r6, 0
-0000013a   4d1f06            bsr  nz PRINTNINES              ; Now write out any nines
-0000013b             
-0000013b   f4090f    SDCL6a: cmp     r9,digits-1             ; Print the decimal point if this is the first digit printed
-0000013c   441f03            bra nz  SDCL6b
-0000013d             ;        WRCH    (46)
-0000013d   1e100e            mov     r1, 46
-0000013e   5f005d            jsr     oswrch
-0000013f   1880b0    SDCL6b: mov     r8,r11                  ; set predigit = Q
-00000140             ;        DJNZ    (r9, L3)                ; dec loop counter and loop again if non zero
-00000140             ;pi-spigot-rev.s:39: Ifdef: DJNZ_INSTR defined
-00000140   5599f1            djnz    r9, r9, L3
-00000141             
-00000141             ;SDCL7:  WRDIG    (r8)                    ; Print last predigit (ASCII) and any nines we are holding
-00000141             SDCL7:
-00000141   181080            mov     r1, r8
-00000142   a71100            add     r1, r1, 48
-00000143   5f005d            jsr     oswrch
-00000144   f40600            cmp     r6, 0
-00000145   4c1f0b            bsr  nz PRINTNINES
-00000146             L7b:
-00000146             ;        WRCH    (10)                   ; Print Newline to finish off
-00000146   1c100a            mov     r1, 10
-00000147   5f005d            jsr     oswrch
-00000148             ;        WRCH    (13)
-00000148   1c100d            mov     r1, 13
-00000149   5f005d            jsr     oswrch
-0000014a             ;END:    HALT ()
-0000014a             END:
-0000014a   6f0fff            movi    r0, 0xFFFF
-0000014b   73003f            movti   r0, 0x00FF
-0000014c   300000            sto     r0, r0
-0000014d   47fffd            bra     END
-0000014e                     ; -----------------------------------------------------------------
-0000014e                     ;
-0000014e                     ; PRINTZEROES/PRINTNINES
-0000014e                     ;
-0000014e                     ; Print a string of nines or zeroes depending on the entry point.
-0000014e                     ; The number of digits is given by the value in r6 on entry.
-0000014e                     ;
-0000014e                     ; Entry
-0000014e                     ; - R6 holds a non-zero number of digits to print
-0000014e                     ; - R14 holds return address
-0000014e                     ;
-0000014e                     ; Exit
-0000014e                     ; - R6 holds zero
-0000014e                     ; - R2, R1, R0 used as workspace and trashed (inc by oswrch)
-0000014e                     ; - all other registers preserved
-0000014e                     ; ------------------------------------------------------------------
-0000014e             PRINTZEROES:
-0000014e   1f2000            mov     r2, 48
-0000014f   44ff02            bra     PZN0
-00000150             PRINTNINES:
-00000150   1f2009            mov     r2, 48+9
-00000151   1830e0    PZN0:   mov     r3, r14         ; save return address before nested calls to oswrch
-00000152   181020    PZN1:   mov     r1, r2
-00000153   5f005d            jsr     oswrch
-00000154             ;        DJNZ    (r6, PZN1)
-00000154             ;pi-spigot-rev.s:39: Ifdef: DJNZ_INSTR defined
-00000154   5766fe            djnz    r6, r6, PZN1
-00000155   44f300            ret     r3
-00000156             
-00000156             
-00000156             ;pi-spigot-rev.s:197: Ifndef: MUL18X18 defined
-00000156             	;; -----------------------------------------------------------------
-00000156             	;;
-00000156             	;; udiv32 (udiv16)
-00000156             	;;
-00000156             	;; Divide 32(16) bit N by 32(16) bit D and return integer dividend and remainder
-00000156             	;;
-00000156             	;; Entry
-00000156             	;; - R1 holds N (in lower 16b for udiv 16)
-00000156             	;; - R2 holds D
-00000156             	;; - R14 holds return address
-00000156             	;;
-00000156             	;; Exit
-00000156             	;; - R1 holds Quotient
-00000156             	;; - R2 holds remainder
-00000156             	;; - C = 0 if successful ; C = 1 if divide by zero
-00000156             	;; - R3,R0 used as workspace and trashed
-00000156             	;; - all other registers preserved
-00000156             	;;
-00000156             	;; Register Usage
-00000156             	;; - R1 = N:Quotient (N shifts out of LHS/Q in from RHS)
-00000156             	;; - R2 = Divisor
-00000156             	;; - R3 = Remainder
-00000156             	;; - R0 = loop counter
-00000156             	;; -----------------------------------------------------------------
-00000156             	;;
-00000156             	;; For 16b operation, N must be moved to the upper 16 bits of R1 to
-00000156             	;; start so that left shifts immediately move valid bits into the carry.
-00000156             	;;
-00000156             	;; Routine returns on divide by zero with carry flag set.
-00000156             	;;
-00000156             	;; ------------------------------------------------------------------
-00000156             
-00000156             ; MACRO  DIVSTEP ( )
-00000156             ; 	asl     r1, r1, 1       ; left shift N with MSB exiting into carry
-00000156             ; 	rol     r2, r2, 1       ; left shift R and import carry into LSB
-00000156             ; 	cmp     r2, r3          ; compare R with D
-00000156             ; 	bra  mi @next           ; skip ahead if negative ..
-00000156             ; 	sub     r2, r2, r3      ; ..otherwise do subtract for real..
-00000156             ; 	add     r1, r1, 1       ; ..and increment quotient
-00000156             ; @next:
-00000156             ; ENDMACRO
-00000156             
-00000156             udiv32:
-00000156             ;pi-spigot-rev.s:276: Ifdef: NOUNROLL_UDIV not defined
-00000156             ;pi-spigot-rev.s:279: Ifdef: UNROLL_UDIV2 not defined
-00000156             ;pi-spigot-rev.s:282: Ifdef: UNROLL_UDIV4 defined
-00000156   600008    	movi    r0,8           ; loop counter
-00000157             ;pi-spigot-rev.s:285: Ifdef: UNROLL_UDIV8 not defined
-00000157   44ff08            bra     udiv_0
-00000158                     ;; Determine whether to use 16 or 32 bit division depending on whether
-00000158                     ;; any bits in the upper half-word of either operatnd are set
-00000158             udiv1632:
-00000158   880120            or      r0, r1, r2
-00000159             ;pi-spigot-rev.s:293: Ifdef: SHIFT_32 not defined
-00000159   bc0008            lsr     r0, r0, 8
-0000015a   bc0008            lsr     r0, r0, 8
-0000015b   471ffb            bra  nz udiv32
-0000015c             udiv16:
-0000015c             ;pi-spigot-rev.s:301: Ifdef: NOUNROLL_UDIV not defined
-0000015c             ;pi-spigot-rev.s:304: Ifdef: UNROLL_UDIV2 not defined
-0000015c             ;pi-spigot-rev.s:307: Ifdef: UNROLL_UDIV4 defined
-0000015c   600004    	movi    r0,4           ; loop counter
-0000015d             ;pi-spigot-rev.s:310: Ifdef: UNROLL_UDIV8 not defined
-0000015d             ;pi-spigot-rev.s:313: Ifdef: SHIFT_32 not defined
-0000015d   cc1108            asl     r1, r1, 8
-0000015e   cc1108            asl     r1, r1, 8
-0000015f             udiv_0:
-0000015f   183020    	mov     r3, r2         ; copy D to R3 and check != 0
-00000160   440e00    	ret  z  r14            ; bail out if zero (and carry will be set also)
-00000161   602000    	movi    r2,0           ; Initialise R
-00000162             udiv_1:
-00000162             ;pi-spigot-rev.s:324: Ifdef: NOUNROLL_UDIV not defined
-00000162             ;pi-spigot-rev.s:327: Ifdef: UNROLL_UDIV2 not defined
-00000162             ;pi-spigot-rev.s:331: Ifdef: UNROLL_UDIV4 defined
-00000162             ;        DIVSTEP ()
-00000162   cc1101    	asl     r1, r1, 1       ; left shift N with MSB exiting into carry
-00000163   d42201    	rol     r2, r2, 1       ; left shift R and import carry into LSB
-00000164   f00230    	cmp     r2, r3          ; compare R with D
-00000165   444f03    	bra  mi DIVSTEP_15next           ; skip ahead if negative ..
-00000166   a82230    	sub     r2, r2, r3      ; ..otherwise do subtract for real..
-00000167   a41101    	add     r1, r1, 1       ; ..and increment quotient
-00000168             DIVSTEP_15next:
-00000168             ;        DIVSTEP ()
-00000168   cc1101    	asl     r1, r1, 1       ; left shift N with MSB exiting into carry
-00000169   d42201    	rol     r2, r2, 1       ; left shift R and import carry into LSB
-0000016a   f00230    	cmp     r2, r3          ; compare R with D
-0000016b   444f03    	bra  mi DIVSTEP_16next           ; skip ahead if negative ..
-0000016c   a82230    	sub     r2, r2, r3      ; ..otherwise do subtract for real..
-0000016d   a41101    	add     r1, r1, 1       ; ..and increment quotient
-0000016e             DIVSTEP_16next:
-0000016e             ;        DIVSTEP ()
-0000016e   cc1101    	asl     r1, r1, 1       ; left shift N with MSB exiting into carry
-0000016f   d42201    	rol     r2, r2, 1       ; left shift R and import carry into LSB
-00000170   f00230    	cmp     r2, r3          ; compare R with D
-00000171   444f03    	bra  mi DIVSTEP_17next           ; skip ahead if negative ..
-00000172   a82230    	sub     r2, r2, r3      ; ..otherwise do subtract for real..
-00000173   a41101    	add     r1, r1, 1       ; ..and increment quotient
-00000174             DIVSTEP_17next:
-00000174             ;        DIVSTEP ()
-00000174   cc1101    	asl     r1, r1, 1       ; left shift N with MSB exiting into carry
-00000175   d42201    	rol     r2, r2, 1       ; left shift R and import carry into LSB
-00000176   f00230    	cmp     r2, r3          ; compare R with D
-00000177   444f03    	bra  mi DIVSTEP_18next           ; skip ahead if negative ..
-00000178   a82230    	sub     r2, r2, r3      ; ..otherwise do subtract for real..
-00000179   a41101    	add     r1, r1, 1       ; ..and increment quotient
-0000017a             DIVSTEP_18next:
-0000017a             ;pi-spigot-rev.s:337: Ifdef: UNROLL_UDIV8 not defined
-0000017a             ;        DJNZ    (r0,udiv_1)
-0000017a             ;pi-spigot-rev.s:39: Ifdef: DJNZ_INSTR defined
-0000017a   5600f8            djnz    r0, r0, udiv_1
-0000017b   801110    	and     r1, r1, r1      ; clear carry
-0000017c   44fe00    	ret     r14
-0000017d                     ; --------------------------------------------------------------
-0000017d                     ;
-0000017d                     ; oswrch
-0000017d                     ;
-0000017d                     ; Output a single ascii character to the uart
-0000017d                     ;
-0000017d                     ; Entry:
-0000017d                     ;       r1 is the character to output
-0000017d                     ; Exit:
-0000017d                     ;       r2 used as temporary
-0000017d                     ; ---------------------------------------------------------------
-0000017d             oswrch:
-0000017d             oswrch_loop:
-0000017d   140000            ld.w    r0, output_ptr
-0000017e   300100            sto.w   r1, r0
-0000017f   a40001            add     r0, r0, 1
-00000180   340000            sto.w   r0, output_ptr
-00000181   44fe00            ret     r14
-00000182             
-00000182             
-00000182                     ; DATA MEM defines
-00000182                     EQU     output_ptr,              0
-00000182                     EQU     output_data,             1
-00000182                     EQU     remain_minus_one,        0x100
-00000182                     EQU     remain,                  0x101
-00000182             ;pi-spigot-rev.s:374: Parsing pi-spigot-rev.s done. (374 lines processed)
+00000000 C            ;filepp: Checking for file: hello.s...found!
+00000000 C            ;filepp: Added input file: "hello.s"
+00000000 C            ;filepp: Output file:
+00000000 C            ;filepp: Parsing hello.s...
+00000000 C                    ;; Hello World
+00000000 C                    ;;
+00000000 C                    ;; Simple test of string handling
+00000000 C            ;hello.s:4: Checking for file: options.h...found!
+00000000 C            ;hello.s:4: Including file: "options.h"
+00000000 C            ;options.h:4: Parsing options.h...
+00000000 C            
+00000000 C            
+00000000 C                    ;; Assembler options files
+00000000 C            
+00000000 C                    ;; define this to optimize for hardware multiplier but limited to 18x18 operation
+00000000 C                    ;; #define MUL18X18 1
+00000000 C                    ;; Need to define one and only one of the following defines for the division
+00000000 C                    ;; #define NOUNROLL_UDIV
+00000000 C                    ;; #define UNROLL_UDIV2 1
+00000000 C            ;options.h:10: Defined "UNROLL_UDIV4" to be "1"
+00000000 C                    ;; #define UNROLL_UDIV8 1
+00000000 C                    ;;  Define this if full 0-31 place shifts are implemented
+00000000 C                    ;; #define SHIFT_32
+00000000 C                    ;; Define this if native DJNZ is implemented
+00000000 C                    ;; #define DJNZ_INSTR 1
+00000000 C                    ;; Define this if NEG instr is implemented
+00000000 C                    ;; #define NEG_INSTR 1
+00000000 C            ;options.h:17: Parsing options.h done. (17 lines processed)
+00000000 C            ;hello.s:4: Parsing returned to hello.s at line 4
+00000000 C            ;hello.s:5: Checking for file: macros.h...found!
+00000000 C            ;hello.s:5: Including file: "macros.h"
+00000000 C            ;macros.h:5: Parsing macros.h...
+00000000 C            ; MACRO   WRCH( _reg_or_data_ )
+00000000 C            ;         mov     r1, _reg_or_data_
+00000000 C            ;         jsr     oswrch
+00000000 C            ; ENDMACRO
+00000000 C            
+00000000 C            ; MACRO   WRDIG( _reg_or_data_ )
+00000000 C            ;         mov     r1, _reg_or_data_
+00000000 C            ;         add     r1, r1, 48
+00000000 C            ;         jsr     oswrch
+00000000 C            ; ENDMACRO
+00000000 C            
+00000000 C            ; MACRO   HALT( )
+00000000 C            ;         movi    r0, 0xFFFF
+00000000 C            ;         movti   r0, 0x00FF
+00000000 C            ;         sto     r0, r0
+00000000 C            ; @end:   bra     @end
+00000000 C            ; ENDMACRO
+00000000 C            
+00000000 C            ; MACRO   DJNZ ( _reg_, _label_)
+00000000 C            ; ;macros.h:20: Ifdef: DJNZ_INSTR not defined
+00000000 C            ;         sub     _reg_, _reg_, 1
+00000000 C            ;         bra nz  _label_
+00000000 C            ; ENDMACRO
+00000000 C            
+00000000 C            ; MACRO   PUSH( _data_)
+00000000 C            ;         sub     r12, r12, 1
+00000000 C            ;         sto     _data_, r12
+00000000 C            ; ENDMACRO
+00000000 C            
+00000000 C            ; MACRO   POP( _data_ )
+00000000 C            ;         ld      _data_, r12
+00000000 C            ;         add     r12, r12, 1
+00000000 C            ; ENDMACRO
+00000000 C            
+00000000 C            ; MACRO   PUSHALL()
+00000000 C            ;         PUSH (r14)
+00000000 C            ;         PUSH (r11)
+00000000 C            ;         PUSH (r10)
+00000000 C            ;         PUSH ( r9)
+00000000 C            ;         PUSH ( r8)
+00000000 C            ;         PUSH ( r7)
+00000000 C            ;         PUSH ( r6)
+00000000 C            ;         PUSH ( r5)
+00000000 C            ; ENDMACRO
+00000000 C            
+00000000 C            ; MACRO   POPALL()
+00000000 C            ;         POP ( r5)
+00000000 C            ;         POP ( r6)
+00000000 C            ;         POP ( r7)
+00000000 C            ;         POP ( r8)
+00000000 C            ;         POP ( r9)
+00000000 C            ;         POP (r10)
+00000000 C            ;         POP (r11)
+00000000 C            ;         POP (r14)
+00000000 C            ; ENDMACRO
+00000000 C            
+00000000 C            ; MACRO   PRINT_NL ()
+00000000 C            ;         WRCH(10)
+00000000 C            ;         WRCH(13)
+00000000 C            ; ENDMACRO
+00000000 C            ;macros.h:63: Parsing macros.h done. (63 lines processed)
+00000000 C            ;hello.s:5: Parsing returned to hello.s at line 5
+00000000 C            
+00000000 C                    ORG     0x0000
+00000000 C  63c07f            movi    r12, stack_top
+00000001 C            
+00000001 C  601000            movi    r1, msg
+00000002 C  5c0007            jsr     sprint
+00000003 C            
+00000003 C            ;        HALT    ()
+00000003 C  6f0fff            movi    r0, 0xFFFF
+00000004 C  73003f            movti   r0, 0x00FF
+00000005 C  300000            sto     r0, r0
+00000006 C  44ff00    HALT_0end:   bra     HALT_0end
+00000007 C            
+00000007 C                    ; --------------------------------------------------------------
+00000007 C                    ;
+00000007 C                    ; sprint
+00000007 C                    ;
+00000007 C                    ; Print a string to stdout
+00000007 C                    ;
+00000007 C                    ; Entry:
+00000007 C                    ;       r1 is the address of a zero terminated string to print
+00000007 C                    ; Exit:
+00000007 C                    ;       r0-r5 trashed
+00000007 C                    ; ---------------------------------------------------------------
+00000007 C            sprint:
+00000007 C            ;        PUSH    (r14, r12)
+00000007 C  accc01            sub     r12, r12, 1
+00000008 C  300ec0            sto     r14, r12
+00000009 C  183010            mov     r3, r1
+0000000a C  604004    spl1:   mov     r4, 4
+0000000b C  105030            ld      r5, r3
+0000000c C  87153f    spl2:   and     r1, r5, 0xFF
+0000000d C  440f07            bra  z  spl3
+0000000e C  5d0007            jsr     oswrch
+0000000f C  bc5508            lsr     r5, r5, 8
+00000010 C            ;        DJNZ    (r4, spl2)
+00000010 C            ;macros.h:20: Ifdef: DJNZ_INSTR not defined
+00000010 C  ac4401            sub     r4, r4, 1
+00000011 C  471ffb            bra nz  spl2
+00000012 C  a43301            add     r3, r3, 1
+00000013 C  47fff7            bra     spl1
+00000014 C            ;spl3:   POP     (r14,r12)
+00000014 C            spl3:
+00000014 C  10e0c0            ld      r14, r12
+00000015 C  a4cc01            add     r12, r12, 1
+00000016 C  44fe00            ret     r14
+00000017 C                    ; --------------------------------------------------------------
+00000017 C                    ;
+00000017 C                    ; oswrch
+00000017 C                    ;
+00000017 C                    ; Output a single ascii character to the uart
+00000017 C                    ;
+00000017 C                    ; Entry:
+00000017 C                    ;       r1 is the character to output
+00000017 C                    ; Exit:
+00000017 C                    ;       r0 used as temporary
+00000017 C                    ; ---------------------------------------------------------------
+00000017 C            oswrch:
+00000017 C            oswrch_loop:
+00000017 C  6f0ffe            movi    r0, 0xFFFE
+00000018 C  73003f            movti   r0, 0x00FF
+00000019 C  300100            sto.w   r1, r0
+0000001a C  44fe00            ret     r14
+0000001b C            
+0000001b C                    # data Section
+00000000 D                    DATA
+00000000 D                    ORG     0x0
+00000000 D            
+00000000 D  6c6c6548 57202c6f msg:    BSTRING "Hello, World!\r\0"
+00000002 D  646c726f 00000d21
+00000004 D                    EQU     stack_top, 0x01FF
+00000004 D            ;hello.s:63: Parsing hello.s done. (63 lines processed)
 
-Assembled 135 words of code with 0 errors and 0 warnings.
+Assembled    27 words of code with 0 errors and 0 warnings.
+              4 words of data
 
 Symbol Table:
 
-DIVSTEP_15next                   0x00000168 (00000360)
-DIVSTEP_16next                   0x0000016E (00000366)
-DIVSTEP_17next                   0x00000174 (00000372)
-DIVSTEP_18next                   0x0000017A (00000378)
-END                              0x0000014A (00000330)
-L1                               0x0000010C (00000268)
-L10                              0x00000120 (00000288)
-L3                               0x00000111 (00000273)
-L4                               0x00000115 (00000277)
-L4b                              0x00000129 (00000297)
-L7b                              0x00000146 (00000326)
-PC                               0x00000183 (00000387)
-PRINTNINES                       0x00000150 (00000336)
-PRINTZEROES                      0x0000014E (00000334)
-PZN0                             0x00000151 (00000337)
-PZN1                             0x00000152 (00000338)
-SDCL5                            0x00000134 (00000308)
-SDCL6a                           0x0000013B (00000315)
-SDCL6b                           0x0000013F (00000319)
-SDCL7                            0x00000141 (00000321)
-SDCL8                            0x00000136 (00000310)
-cols                             0x00000036 (00000054)
-digits                           0x00000010 (00000016)
-oswrch                           0x0000017D (00000381)
-oswrch_loop                      0x0000017D (00000381)
-output_data                      0x00000001 (00000001)
-output_ptr                       0x00000000 (00000000)
-remain                           0x00000101 (00000257)
-remain_minus_one                 0x00000100 (00000256)
-start                            0x00000100 (00000256)
-udiv16                           0x0000015C (00000348)
-udiv1632                         0x00000158 (00000344)
-udiv32                           0x00000156 (00000342)
-udiv_0                           0x0000015F (00000351)
-udiv_1                           0x00000162 (00000354)
+HALT_0end                        0x00000006 (00000006)
+PC                               0x0000001C (00000028)
+msg                              0x00000000 (00000000)
+oswrch                           0x00000017 (00000023)
+oswrch_loop                      0x00000017 (00000023)
+spl1                             0x0000000A (00000010)
+spl2                             0x0000000C (00000012)
+spl3                             0x00000014 (00000020)
+sprint                           0x00000007 (00000007)
+stack_top                        0x000001FF (00000511)
+
+
+
 ```
 
