@@ -43,9 +43,7 @@ The Goram CPU is not yet included here.
       - [JR - branch relative to register on condition](#jr---branch-relative-to-register-on-condition)
       - [JRSR - jump to subroutine relative to register on condition](#jrsr---jump-to-subroutine-relative-to-register-on-condition)
       - [JSR - unconditional jump to subroutine](#jsr---unconditional-jump-to-subroutine)
-      - [LDB - load byte from memory](#ldb---load-byte-from-memory)
-      - [LDH - load half-word from memory](#ldh---load-half-word-from-memory)
-      - [LDW - load word from memory](#ldw---load-word-from-memory)
+      - [LD - load word from memory](#ld---load-word-from-memory)
       - [LSR - logical shift right](#lsr---logical-shift-right)
       - [MOV - register move](#mov---register-move)
       - [MOVI - long immediate move](#movi---long-immediate-move)
@@ -55,9 +53,7 @@ The Goram CPU is not yet included here.
       - [OR - bitwise logical OR](#or---bitwise-logical-or)
       - [ROL - rotate left through carry](#rol---rotate-left-through-carry)
       - [ROR - rotate right through carry](#ror---rotate-right-through-carry)
-      - [STB - store byte to memory](#stb---store-byte-to-memory)
-      - [STH - store half-word to memory](#sth---store-half-word-to-memory)
-      - [STW - store word from memory](#stw---store-word-from-memory)
+      - [STO - store word to memory](#sto---store-word-to-memory)
       - [SUB - subtraction](#sub---subtraction)
       - [XOR - bitwise logical XOR](#xor---bitwise-logical-xor)
     + [Provisional Instructions](#provisional-instructions)
@@ -458,57 +454,11 @@ Condition codes are not affected by jump instructions.
 
 ------
 
-#### LDB - load byte from memory
+#### LD - load word from memory
 
 ```
-LDB Rd, Rs1
-LDB Rd, imm14
-```
-
-Rd <- (memory[operand] & 0xFF)
-
-Load the destination register with a zero-extended byte from the memory location pointed to by the source operand.
-
-A 14 bit immediate can be used. This is zero-extended to 32 bits, allowing a numeric range of 0 <= immediate < 16384.
-
-Condition Codes
-
-| V | S | C | Z |
-| - | - | - | - |
-|   |   |   |   |
-
-Flags are not changed by load operations
-
-------
-
-#### LDH - load half-word from memory
-
-```
-LDH Rd, Rs1
-LDH Rd, imm14
-```
-
-Rd <- (memory[operand] & 0xFFFF)
-
-Load the destination register with a zero-extended half-word from the memory location pointed to by the source operand.
-
-A 14 bit immediate can be used. This is zero-extended to 32 bits, allowing a numeric range of 0 <= immediate < 16384.
-
-Condition Codes
-
-| V | S | C | Z |
-| - | - | - | - |
-|   |   |   |   |
-
-Flags are not changed by load operations
-
-------
-
-#### LDW - load word from memory
-
-```
-LDW Rd, Rs1
-LDW Rd, imm14
+LD Rd, Rs1
+LD Rd, imm14
 ```
 
 Rd <- (memory[operand] & 0xFFFF)
@@ -721,49 +671,11 @@ Condition Codes
 
 ------
 
-#### STB - store byte to memory
+#### STO - store word to memory
 
 ```
-STB Rd, Rs1
-STB Rd, imm14
-```
-
-memory[operand]  = Rd & 0xFF
-
-Write the lowest byte of the destination register to the memory location pointed to by the source operand.
-
-A 14 bit immediate can be used. This is zero-extended to 32 bits, allowing a numeric range of 0 <= immediate < 16384.
-
-When writing to subwords in a 32b wide data RAM, byte enables are used to ensure the other bytes in the same word are left unaltered.
-
-Condition codes are not affected by store operations.
-
-------
-
-#### STH - store half-word to memory
-
-```
-STH Rd, Rs1
-STH Rd, imm14
-```
-
-memory[operand]  = Rd & 0xFFFF
-
-Write the low half-word of the destination register to the memory location pointed to by the source operand.
-
-A 14 bit immediate can be used. This is zero-extended to 32 bits, allowing a numeric range of 0 <= immediate < 16384.
-
-When writing to subwords in a 32b wide data RAM, byte enables are used to ensure the other bytes in the same word are left unaltered.
-
-Condition codes are not affected by store operations.
-
-------
-
-#### STW - store word from memory
-
-```
-LDW Rd, Rs1
-LDW Rd, imm14
+STO Rd, Rs1
+STO Rd, imm14
 ```
 
 memory[operand] <- Rd
@@ -937,10 +849,10 @@ Warnings are produced when data-oriented directives, such as STRING, are assembl
 #### DATA
 
 ```
-DATA
+DATA [integer expression]
 ```
 
-DATA switches the assembler to use the data segment of memory. 
+DATA switches the assembler to use the data segment of memory. Optionally an integer expression can be provided with this directive to reserve a number of words in the data space, incrementing the data pointer appropriately.
 
 Warnings are produced when code is assembled into the DATA segment.
 
