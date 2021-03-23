@@ -358,6 +358,8 @@ Perform a 32bit substraction of the two operands, setting condition codes approp
 
 A 10 bit immediate can be used for one of the operands. This is sign-extended to 32 bits, allowing a numeric range of -512 <= immediate < 512.
 
+The Carry flag is treated as a 'borrow' for this instruction. If Rs1 < Rs2|Imm10 then carry out is reset ; if Rs1 >= Rs2|Imm10 then carry out is set.
+
 Condition Codes
 
 | V | S | C | Z |
@@ -700,6 +702,8 @@ Rd <- Rs1 - operand2
 Perform a 32bit substraction of the two operands and store the result in the destination register.
 
 A 10 bit immediate can be used for one of the operands. This is sign-extended to 32 bits, allowing a numeric range of -512 <= immediate < 512.
+
+The Carry flag is treated as a 'borrow' for this instruction. If Rs1 < Rs2|Imm10 then carry out is reset ; if Rs1 >= Rs2|Imm10 then carry out is set.
 
 Condition Codes
 
