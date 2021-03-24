@@ -56,6 +56,7 @@ The Goram CPU is not yet included here.
       - [STO - store word to memory](#sto---store-word-to-memory)
       - [SUB - subtraction](#sub---subtraction)
       - [XOR - bitwise logical XOR](#xor---bitwise-logical-xor)
+      - [ZLOOP - Zero Overhead Loop](#zloop---zero-overhead-loop)
     + [Provisional Instructions](#provisional-instructions)
   * [The Ghyston Assembler](#the-ghyston-assembler)
     + [Instruction Synonyms](#instruction-synonyms)
@@ -101,7 +102,7 @@ There are a couple of different CPU designs in this project to choose between.
 
 Ghyston is the first, and currently only available CPU. This is a fully pipelined, Harvard Architecture CPU with a 24bit instruction word and a 32bit data word. The CPU is still experimental and there are many `defines in the Verilog code to enable different features and instructions. For example it can be built with either a 2 stage or a 3 stage pipeline, and several instruction types including a single cycle 18x18 multiplier are optional compile time choices.
 
-Goram is planned to be a more sophisticated design. Again, this will be fully pipelined but will have a longer pipe and the ability to complete load/store operations out of sequence. It's likely that Goram will be a 16b instruction word/32 bit data word design, to make better use of the limited RAM in the cheaper FPGAs, but this is still under consideration. 
+Goram is planned to be a more sophisticated design. Again, this will be fully pipelined but will have a longer pipe and the ability to complete load/store operations out of sequence. Goram will be a 16b instruction word/32 bit data word design, to make better use of the limited RAM in the cheaper FPGAs.
 
 The system will also accommodate the OPC6 and OPC7 CPUs. These CPUs are used as a reference in many comparisons for performance and FPGA utilization.
 
@@ -739,6 +740,48 @@ Condition Codes
 | - | - | - | - |
 |   | Y | 0 | Y |
 
+
+------
+
+#### ZLOOP - Zero Overhead Loop
+
+```
+zloop imm10
+```
+
+All instructions between the zloop instructionn and the specified label are repeated endlessly unless either a conditional branch instruction included inside the loop triggers a jump outside of the loop address range, or unless an interrupt is received. In the latter case the interrupt may return back into the loop after servicing, in which case looping will continue.
+
+Example usage in assembler:
+
+```
+         zloop    endLoop
+         instr_1
+         instr_2
+         ..
+         instr_n
+endLoop:
+```
+
+The key advantage of the zero-overhead loop is that the processor pipeline does not need to be flushed when branching back from the bottom of the loop to the top. The PC will always wrap-around the loop, so as later instructions in the loop are executing the pipestages will be filling with instructions from the top of the loop. In contrast a conventional loop will be filling the pipeline with instructions after the last branch instruction until that instruction is executed, at which time the pipeline is invalid and needs to refill. 
+
+The zloop saves a number of cycles equal to the processor pipeline depth when compared with a conventional branch instruction implementing the same loop. This can be significant for tight loops. For example, in the Ghyston three-stage pipeline, performance of a 3 instruction loop is effectively doubled; performance of a 7 instruction loop improves by 30%.
+
+Use of the zloop instruction is subject to a few restrictions:
+
+1. only one zloop can be active at any one time - it's not possible to nest zloops
+2. a zloop must have at minimum N-1 instructions between the zloop instruction and the end label, where N is depth of the CPU's pipeline
+   - the Ghyston two pipe configuration can have just a single instruction in the loop
+   - the Ghyston three pipe configuration needs at least two instructions in the loop
+3. the last instruction in a zloop must not be a JSR
+   - a return from a JSR as the last instruction is effectively a jump out of the loop to the instruction immediately following
+
+Condition Codes
+
+| V | S | C | Z |
+| - | - | - | - |
+|   |   |   |   |
+
+Condition codes are unaffected by the zloop instruction.
 
 ### Provisional Instructions
 
