@@ -369,19 +369,76 @@ Condition Codes
 
 ------
 
+#### DJCC - decrement register and jump if carry clear
+
+_PROVISIONAL INSTRUCTION_
+
+```
+DJCC Rs1, imm10
+```
+
+result - Rs-1 ; Rs = result ; PC <- (result < 0 ) ?  PC + operand2 : PC+1
+
+Decrement the register Rs1 and, if the outgoing carry is clear, add the second operand to the PC and jump to the new address. 
+
+Following a subtract or compare the carry is treated as 'not borrow', so the carry will be set if the result is greater than or equal to zero and clear if less than zero. This instruction can also be thought of as 'decrement-and-jump-if-less-than-zero'.
+
+A 10 bit immediate is used for the second operand. This is sign-extended to 32 bits, allowing a numeric range of -512 <= immediate < 512.
+
+None of the flags are affected by this instruction.
+
+------
+
+#### DJCS - decrement register and jump if zero
+
+_PROVISIONAL INSTRUCTION_
+
+```
+DJCS Rs1, imm10
+```
+
+result - Rs-1 ; Rs = result ; PC <- (result >=0 ) ?  PC + operand2 : PC+1
+
+Decrement the register Rs1 and, if the outgoing carry is set, add the second operand to the PC and jump to the new address.
+
+Following a subtract or compare the carry is treated as 'not borrow', so the carry will be set if the result is greater than or equal to zero and clear if less than zero. This instruction can also be thought of as 'decrement-and-jump-if-greater-than-or-equal-to-zero'.
+
+A 10 bit immediate is used for the second operand. This is sign-extended to 32 bits, allowing a numeric range of -512 <= immediate < 512.
+
+None of the flags are affected by this instruction.
+
+------
+
 #### DJNZ - decrement register and jump if non-zero
 
 _PROVISIONAL INSTRUCTION_
 
 ```
-DJNZ Rs1, Rs2
 DJNZ Rs1, imm10
 ```
-Rs1 <- Rs1 - 1 : PC <- (RS1 !=0 ) PC + operand2 : PC+1
+result - Rs-1 ; Rs = result ; PC <- (result !=0 ) ?  PC + operand2 : PC+1
 
 Decrement the register Rs1 and, if the result is non-zero, add the second operand to the PC and jump to the new address.
 
-A 10 bit immediate can be used for the second operand. This is sign-extended to 32 bits, allowing a numeric range of -512 <= immediate < 512.
+A 10 bit immediate is used for the second operand. This is sign-extended to 32 bits, allowing a numeric range of -512 <= immediate < 512.
+
+None of the flags are affected by this instruction.
+
+------
+
+#### DJZ - decrement register and jump if zero
+
+_PROVISIONAL INSTRUCTION_
+
+```
+DJZ Rs1, imm10
+```
+
+result - Rs-1 ; Rs = result ; PC <- (result ==0 ) ?  PC + operand2 : PC+1
+
+Decrement the register Rs1 and, if the result is non-zero, add the second operand to the PC and jump to the new address.
+
+A 10 bit immediate is used for the second operand. This is sign-extended to 32 bits, allowing a numeric range of -512 <= immediate < 512.
 
 None of the flags are affected by this instruction.
 
@@ -613,6 +670,26 @@ Condition Codes
 
 ------
 
+#### NOT - bitwise logical NOT
+
+_PROVISIONAL INSTRUCTION_
+
+```
+NOT Rd, Rs1
+```
+
+Rd <- - ~Rs1
+
+Perform a one's complement inversion of the data in Rs1 and write the result to Rd.
+
+Condition Codes
+
+| V    | S    | C    | Z    |
+| ---- | ---- | ---- | ---- |
+|      | Y    | 0    | Y    |
+
+------
+
 #### OR - bitwise logical OR
 
 ```
@@ -749,7 +826,7 @@ Condition Codes
 zloop imm10
 ```
 
-All instructions between the zloop instructionn and the specified label are repeated endlessly unless either a conditional branch instruction included inside the loop triggers a jump outside of the loop address range, or unless an interrupt is received. In the latter case the interrupt may return back into the loop after servicing, in which case looping will continue.
+All instructions between the zloop instruction and the specified label are repeated endlessly unless either a conditional branch instruction included inside the loop triggers a jump outside of the loop address range, or unless an interrupt is received. In the latter case the interrupt may return back into the loop after servicing, in which case looping will continue.
 
 Example usage in assembler:
 
