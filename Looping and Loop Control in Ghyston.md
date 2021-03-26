@@ -1,0 +1,115 @@
+# Looping and Loop Control in Ghyston
+
+Ghyston offers several different kind of looping control instructions
+
+- Conventional loops with conditional branching
+- Z80/8051 type combined counter decrement and conditional branching
+  - e.g. DJNZ = decrement counter and loop if non-zero
+- Zero overhead loops and conditional 'break-out' instructions.
+
+## Implementing Simple Loops
+
+Conside the simple C loop below
+
+```
+for ( r1 = 32 ; r1 > 0 ; r1-- ) { 
+  LOOP BODY
+}
+```
+
+In Ghyston this can be implemented simply as follows
+
+```assembly
+			mov		r1, 32
+top:	LOOP BODY
+			sub		r1, r1, 1
+			bra nz top
+```
+
+The loop includes an overhead of two cycles for the counter and branch plus the need to flush the instruction pipeline when branching back from the bottom to the top of the loop. For a 3 pipe-stage Ghyston, this adds up to a total of 4 cycles of looping overhead, which can be significant in tight loops.
+
+## Dedicated Looping Instructions
+
+To make things slightly more efficient, Ghyston offers two instructions which combine the decrement of the counter with the check and branch : DJNZ and DJCS.
+
+DJNZ - decrement counter and branch if non-zero - is borrowed from the Z80. On the older CPU the DJNZ instruction is hard coded to use the B register for the counter. Ghyston can use any of the registers.
+
+DJNZ reduces the loop code to
+
+```assembly
+			mov		r1, 32
+top:	LOOP BODY
+			djnz	r1, top
+```
+
+DJCS - decrement counter and branch if carry set - is a similar instruction, but rather than finishing when the loop counter reaches zero, this one finishes when the loop counter goes negative. (For decement/subtractions the carry out of the ALU is inverted to signify borrow.) This can be more convenient for loops where the counter is used a part of the body code, for example as a table offset or similar. For the loop here DJCS would need to start with the initial value one lower than DJNZ.
+
+```assembly
+			mov		r1, 31
+top:	LOOP BODY
+			djcs	r1, top
+```
+
+Both of these instructions would save a single instruction and one cycle each time around the loop, but the overhead is still 3 cycles.
+
+## Zero Delay Loops
+
+The next option for looping is the zero-overhead loop instruction: zloop.
+
+```assembly
+			mov			r1, 32
+			zloop 	end
+top:	LOOP BODY
+			sub  		r1, r1, 1
+			bra z 	end
+end:			
+```
+
+The zero delay loop will cycle endlessly from the bottom of the loop to the top. At the end of the loop the counter is decremented in the usual way, but the conditional branch is only taken when wanting to exit the loop rather than continue it..
+
+This look like more code than the original, with the need to setup the zloop counter outside the loop, and the same number of instructions in the loop. However, the overhead in cycle count for executing the loop is reduced because the pipeline never needs to be flushed.
+
+When the zloop instruction is encountered the CPU logs the address of the next instruction (as if it were a subroutine call) as the start of the loop, and the address of the instruction immediately after the loop, provided as an argument (offset to the PC). Execution continues into the loop with the PC incrementing after each instruction. but when the incremented PC would exit the loop instead it is replaced with the start instruction of the loop. In the three state Ghyston pipeline the processor will be fetching the instruction from the top of the loop as it's executing the 'sub r1, r1,1' code near the bottom.  In this way the processor pipeline never holds any instructions after the end of the loop and all pipe stages are already valid as execution returns to the top of the loop.
+
+So, here the overhead for executing the loop is only the counter decrement and conditional branch (break-out) instruction.
+
+To improve things further the counter decrement and conditional branch can be combined by using one of Ghyston's other instructions: DJCC and DJZ.
+
+DJZ - decrement and jump on zero - is the complement of the DJNZ instruction. The nominated counter is decremented and the conditional branch is executed when the result is zero.
+
+DJCC - decrement and jump on carry clear - is the complement of the DJCS instruction.. The nominated counter is decremented and the conditional branch is executed when the result is less than zero.
+
+The following code shows how the loop is rewritten with DJCC.
+
+```assembly
+			mov			r1, 31
+			zloop 	end
+top:	LOOP BODY
+			djcc		r1, end
+end:			
+```
+
+The overhead for the loop is now just one instruction and one cycle of execution.
+
+## Loop Unrolling
+
+In all implementations of the loop, the overhead can be reduced by unrolling, saving cycles of execution at the expense of code size.  Even the simplest loop can reduce it's execution overhead in this way, for example unrolling the first example 4 times as follows
+
+```assembly
+			mov		r1, 8      ; reduce the loop counter to 1/4 the original
+top:	LOOP BODY		     ; repeat the loop body code 4 times
+      LOOP BODY
+      LOOP BODY
+			LOOP BODY
+			sub		r1, r1, 1
+			bra nz top
+```
+
+The end result here is to spead the 4 cycle looping overhead over 4 iterations of the loop - ie reducing the overhead to just a single cycle per iteration which is the same as the zloop/djcc combination above. The difference is that loop unrolling bulks up the code which may cause issues if tightly coupled memory or cache is in short supply. It's also possible to unroll the zloop version too of course: unrolling once doubles the code size but reduces the overhead to a 1/2 cycle per iteration.
+
+The following snapshot below shows how these different looping structures compare when considering the 3 pipe stage version of Ghyston running a tight 5 instruction loop.
+
+![LoopStats](/Volumes/home/richarde/Documents/Development/git/ghyston.wiki/LoopStats.png)
+
+The ZLOOP with DJCC breakout is always the fastest here for any like-for-like loop unrolling																
+ZLOOP with DJCC also gives the choice matching the speed of any other method, but using significantly fewer instructions (ie less loop unrolling) which can be a boon if TCM or cache is in short supply		
