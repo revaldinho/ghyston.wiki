@@ -13,17 +13,17 @@ Conside the simple C loop below
 
 ```
 for ( r1 = 32 ; r1 > 0 ; r1-- ) { 
-  LOOP BODY
+   LOOP BODY
 }
 ```
 
 In Ghyston this can be implemented simply as follows
 
 ```assembly
-			mov		r1, 32
-top:	LOOP BODY
-			sub		r1, r1, 1
-			bra nz top
+      mov     r1, 32
+top:  LOOP BODY
+      sub     r1, r1, 1
+      bra nz  top
 ```
 
 The loop includes an overhead of two cycles for the counter and branch plus the need to flush the instruction pipeline when branching back from the bottom to the top of the loop. For a 3 pipe-stage Ghyston, this adds up to a total of 4 cycles of looping overhead, which can be significant in tight loops.
@@ -37,17 +37,17 @@ DJNZ - decrement counter and branch if non-zero - is borrowed from the Z80. On t
 DJNZ reduces the loop code to
 
 ```assembly
-			mov		r1, 32
-top:	LOOP BODY
-			djnz	r1, top
+      mov     r1, 32
+top:  LOOP BODY
+      djnz    r1, top
 ```
 
 DJCS - decrement counter and branch if carry set - is a similar instruction, but rather than finishing when the loop counter reaches zero, this one finishes when the loop counter goes negative. (For decement/subtractions the carry out of the ALU is inverted to signify borrow.) This can be more convenient for loops where the counter is used a part of the body code, for example as a table offset or similar. For the loop here DJCS would need to start with the initial value one lower than DJNZ.
 
 ```assembly
-			mov		r1, 31
-top:	LOOP BODY
-			djcs	r1, top
+      mov    r1, 31
+top:  LOOP BODY
+      djcs   r1, top
 ```
 
 Both of these instructions would save a single instruction and one cycle each time around the loop, but the overhead is still 3 cycles.
@@ -57,11 +57,11 @@ Both of these instructions would save a single instruction and one cycle each ti
 The next option for looping is the zero-overhead loop instruction: zloop.
 
 ```assembly
-			mov			r1, 32
-			zloop 	end
-top:	LOOP BODY
-			sub  		r1, r1, 1
-			bra z 	end
+      mov     r1, 32
+      zloop   end
+top:  LOOP BODY
+      sub     r1, r1, 1
+      bra z   end
 end:			
 ```
 
@@ -82,10 +82,10 @@ DJCC - decrement and jump on carry clear - is the complement of the DJCS instruc
 The following code shows how the loop is rewritten with DJCC.
 
 ```assembly
-			mov			r1, 31
-			zloop 	end
-top:	LOOP BODY
-			djcc		r1, end
+      mov     r1, 31
+      zloop   end
+top:  LOOP BODY
+      djcc    r1, end
 end:			
 ```
 
@@ -96,20 +96,20 @@ The overhead for the loop is now just one instruction and one cycle of execution
 In all implementations of the loop, the overhead can be reduced by unrolling, saving cycles of execution at the expense of code size.  Even the simplest loop can reduce it's execution overhead in this way, for example unrolling the first example 4 times as follows
 
 ```assembly
-			mov		r1, 8      ; reduce the loop counter to 1/4 the original
-top:	LOOP BODY		     ; repeat the loop body code 4 times
+      mov    r1, 8      ; reduce the loop counter to 1/4 the original
+top:  LOOP BODY		     ; repeat the loop body code 4 times
       LOOP BODY
       LOOP BODY
-			LOOP BODY
-			sub		r1, r1, 1
-			bra nz top
+      LOOP BODY
+      sub    r1, r1, 1
+      bra nz top
 ```
 
 The end result here is to spead the 4 cycle looping overhead over 4 iterations of the loop - ie reducing the overhead to just a single cycle per iteration which is the same as the zloop/djcc combination above. The difference is that loop unrolling bulks up the code which may cause issues if tightly coupled memory or cache is in short supply. It's also possible to unroll the zloop version too of course: unrolling once doubles the code size but reduces the overhead to a 1/2 cycle per iteration.
 
 The following snapshot below shows how these different looping structures compare when considering the 3 pipe stage version of Ghyston running a tight 5 instruction loop.
 
-![LoopStats](/Volumes/home/richarde/Documents/Development/git/ghyston.wiki/LoopStats.png)
+![LoopStats](LoopStats.png)
 
 The ZLOOP with DJCC breakout is always the fastest here for any like-for-like loop unrolling																
 ZLOOP with DJCC also gives the choice matching the speed of any other method, but using significantly fewer instructions (ie less loop unrolling) which can be a boon if TCM or cache is in short supply		
