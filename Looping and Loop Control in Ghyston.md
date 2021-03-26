@@ -7,6 +7,16 @@ Ghyston offers several different kind of looping control instructions
   - e.g. DJNZ = decrement counter and loop if non-zero
 - Zero overhead loops and conditional 'break-out' instructions.
 
+## Contents
+
+- [Looping and Loop Control in Ghyston](#looping-and-loop-control-in-ghyston)
+  * [Implementing Simple Loops](#implementing-simple-loops)
+  * [Dedicated Looping Instructions](#dedicated-looping-instructions)
+  * [Zero Delay Loops](#zero-delay-loops)
+  * [Loop Unrolling](#loop-unrolling)
+  * [Summary](#summary)
+    + [ZLOOP limitations](#zloop-limitations)
+
 ## Implementing Simple Loops
 
 Conside the simple C loop below
@@ -107,9 +117,22 @@ top:  LOOP BODY		     ; repeat the loop body code 4 times
 
 The end result here is to spead the 4 cycle looping overhead over 4 iterations of the loop - ie reducing the overhead to just a single cycle per iteration which is the same as the zloop/djcc combination above. The difference is that loop unrolling bulks up the code which may cause issues if tightly coupled memory or cache is in short supply. It's also possible to unroll the zloop version too of course: unrolling once doubles the code size but reduces the overhead to a 1/2 cycle per iteration.
 
+## Summary
+
 The following snapshot below shows how these different looping structures compare when considering the 3 pipe stage version of Ghyston running a tight 5 instruction loop.
 
 ![LoopStats](LoopStats.png)
 
 The ZLOOP with DJCC breakout is always the fastest here for any like-for-like loop unrolling																
 ZLOOP with DJCC also gives the choice matching the speed of any other method, but using significantly fewer instructions (ie less loop unrolling) which can be a boon if TCM or cache is in short supply		
+
+### ZLOOP limitations
+
+The zloop command has some important restrictions.
+
+1. Although the zloop instruction can be used many times in a program, only one can be active at any one time. It's not possible to nest or overlap loops, because the processor has only one loop start and loop end register.
+2. When the zloop instruction itself is executed the pipeline is already filling with the first instructon(s) in the loop. For these to be valid none must have been fetched from beyond the end of the loop. The minimum number of instrucitons in a zero delay loop must be at least equal to N-1, where N is the number of processor pipe-stages
+3. The final instruction in a zero-delay loop cannot be a jsr - jump to subroutine - instruction. When the processor jumps to a subroutine it will return to the instruction immediately following the jump. If a jsr is used as the last instruction in the loop, then the return will arrive in the first instruction after the loop. Since this instruction is reached by bypassing the PC increment and check operation used by the zero-delay loop, the result is to exit the loop as if a break-out jump had been issues. 
+
+All of these need to be borne in mind when programming but none are a serious limitation. For best results the zloop should be used in the tightest inner loops. 
+
