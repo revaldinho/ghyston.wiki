@@ -368,7 +368,7 @@ Perform a 32bit substraction of the two operands, setting condition codes approp
 
 A 10 bit immediate can be used for one of the operands. This is sign-extended to 32 bits, allowing a numeric range of -512 <= immediate < 512.
 
-The Carry flag is treated as a 'borrow' for this instruction. If Rs1 < Rs2|Imm10 then carry out is reset ; if Rs1 >= Rs2|Imm10 then carry out is set.
+The Carry flag is treated as a 'not borrow' for this instruction. If Rs1 < Rs2|Imm10 then carry out is reset ; if Rs1 >= Rs2|Imm10 then carry out is set.
 
 Condition Codes
 
@@ -379,8 +379,6 @@ Condition Codes
 ------
 
 #### DJCC - decrement register and jump if carry clear
-
-_PROVISIONAL INSTRUCTION_
 
 ```
 DJCC Rs1, imm10
@@ -400,8 +398,6 @@ None of the flags are affected by this instruction.
 
 #### DJCS - decrement register and jump if carry set
 
-_PROVISIONAL INSTRUCTION_
-
 ```
 DJCS Rs1, imm10
 ```
@@ -420,8 +416,6 @@ None of the flags are affected by this instruction.
 
 #### DJNZ - decrement register and jump if non-zero
 
-_PROVISIONAL INSTRUCTION_
-
 ```
 DJNZ Rs1, imm10
 ```
@@ -436,8 +430,6 @@ None of the flags are affected by this instruction.
 ------
 
 #### DJZ - decrement register and jump if zero
-
-_PROVISIONAL INSTRUCTION_
 
 ```
 DJZ Rs1, imm10
@@ -620,8 +612,6 @@ Condition Codes
 
 #### MUL - multiply
 
-_PROVISIONAL INSTRUCTION_
-
 ```
 MUL Rd, Rs1, Rs2
 MUL Rd, Rs1, imm10
@@ -643,8 +633,6 @@ Condition Codes
 
 #### NEG - Negate - 2's complement inversion
 
-_PROVISIONAL INSTRUCTION_
-
 ```
 NEG Rd, Rs1
 ```
@@ -662,8 +650,6 @@ Condition Codes
 ------
 
 #### NOT - bitwise logical NOT
-
-_PROVISIONAL INSTRUCTION_
 
 ```
 NOT Rd, Rs1
@@ -772,7 +758,7 @@ Perform a 32bit substraction of the two operands and store the result in the des
 
 A 10 bit immediate can be used for one of the operands. This is sign-extended to 32 bits, allowing a numeric range of -512 <= immediate < 512.
 
-The Carry flag is treated as a 'borrow' for this instruction. If Rs1 < Rs2|Imm10 then carry out is reset ; if Rs1 >= Rs2|Imm10 then carry out is set.
+The Carry flag is treated as a 'not borrow' for this instruction. If Rs1 < Rs2|Imm10 then carry out is reset ; if Rs1 >= Rs2|Imm10 then carry out is set.
 
 Condition Codes
 
