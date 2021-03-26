@@ -28,8 +28,9 @@ The Goram CPU is not yet included here.
     + [Pipe-Line Options](#pipe-line-options)
       - [Three Stage Pipe Version](#three-stage-pipe-version)
       - [Two Stage Pipe Version](#two-stage-pipe-version)
-    + [Ghyston Instruction Word Format](#ghyston-instruction-word-format)
-    + [Ghyston Instruction Set](#ghyston-instruction-set)
+    + [Instruction Word Format](#instruction-word-format)
+    + [Instruction Set Summary](#instruction-set-summary)
+    + [Instruction Descriptions](#instruction-descriptions)
       - [ADD - addition](#add---addition)
       - [AND - bitwise logical AND](#and---bitwise-logical-and)
       - [ASL - arithmetic shift left](#asl---arithmetic-shift-left)
@@ -38,18 +39,21 @@ The Goram CPU is not yet included here.
       - [BSET - set bit](#bset---set-bit)
       - [BTST - test bit](#btst---test-bit)
       - [CMP - compare](#cmp---compare)
+      - [DJCC - decrement register and jump if carry clear](#djcc---decrement-register-and-jump-if-carry-clear)
+      - [DJCS - decrement register and jump if carry set](#djcs---decrement-register-and-jump-if-carry-set)
       - [DJNZ - decrement register and jump if non-zero](#djnz---decrement-register-and-jump-if-non-zero)
+      - [DJZ - decrement register and jump if zero](#djz---decrement-register-and-jump-if-zero)
       - [JMP - unconditional jump to new program location](#jmp---unconditional-jump-to-new-program-location)
       - [JR - branch relative to register on condition](#jr---branch-relative-to-register-on-condition)
       - [JRSR - jump to subroutine relative to register on condition](#jrsr---jump-to-subroutine-relative-to-register-on-condition)
       - [JSR - unconditional jump to subroutine](#jsr---unconditional-jump-to-subroutine)
       - [LD - load word from memory](#ld---load-word-from-memory)
       - [LSR - logical shift right](#lsr---logical-shift-right)
-      - [MOV - register move](#mov---register-move)
       - [MOVI - long immediate move](#movi---long-immediate-move)
       - [MOVTI - long immediate move top](#movti---long-immediate-move-top)
       - [MUL - multiply](#mul---multiply)
       - [NEG - Negate - 2's complement inversion](#neg---negate---2-s-complement-inversion)
+      - [NOT - bitwise logical NOT](#not---bitwise-logical-not)
       - [OR - bitwise logical OR](#or---bitwise-logical-or)
       - [ROL - rotate left through carry](#rol---rotate-left-through-carry)
       - [ROR - rotate right through carry](#ror---rotate-right-through-carry)
@@ -57,7 +61,6 @@ The Goram CPU is not yet included here.
       - [SUB - subtraction](#sub---subtraction)
       - [XOR - bitwise logical XOR](#xor---bitwise-logical-xor)
       - [ZLOOP - Zero Overhead Loop](#zloop---zero-overhead-loop)
-    + [Provisional Instructions](#provisional-instructions)
   * [The Ghyston Assembler](#the-ghyston-assembler)
     + [Instruction Synonyms](#instruction-synonyms)
     + [Assembler Directives](#assembler-directives)
@@ -202,13 +205,19 @@ The advantage of the two stage pipeline, is reduced instruction latency.
 
 Following every branch taken, all instructions already in the pipe need to be invalidated and the pipeline starts to fill again from the first stage. The two stage pipe is obviously quicker to refill than the three stage pipe.
 
-### Ghyston Instruction Word Format
+### Instruction Word Format
 
 All instructions are mapped to one of the following instruction formats.
 
 ![GhystonInstrFormats](GhystonInstrFormats.png)
 
-### Ghyston Instruction Set
+### Instruction Set Summary
+
+The following table summaries the processor instruction set
+
+![GhystonInstructionSet](GhystonInstrSet.png)
+
+### Instruction Descriptions
 
 #### ADD - addition
 
@@ -248,7 +257,7 @@ Condition Codes
 
 | V | S | C | Z |
 | - | - | - | - |
-|   | Y | 0 | Y |
+|   | Y |   | Y |
 
 ------
 
@@ -389,7 +398,7 @@ None of the flags are affected by this instruction.
 
 ------
 
-#### DJCS - decrement register and jump if zero
+#### DJCS - decrement register and jump if carry set
 
 _PROVISIONAL INSTRUCTION_
 
@@ -560,24 +569,6 @@ Condition Codes
 
 ------
 
-#### MOV - register move
-
-```
-MOV Rd, Rs1
-```
-
-Rd <- operand
-
-Load the destination register with either a copy of the contents of a source register.
-
-Condition Codes
-
-| V | S | C | Z |
-| - | - | - | - |
-|   | Y  |   | Y |
-
-------
-
 #### MOVI - long immediate move
 
 ```
@@ -686,7 +677,7 @@ Condition Codes
 
 | V    | S    | C    | Z    |
 | ---- | ---- | ---- | ---- |
-|      | Y    | 0    | Y    |
+|      | Y    |      | Y    |
 
 ------
 
@@ -707,7 +698,7 @@ Condition Codes
 
 | V | S | C | Z |
 | - | - | - | - |
-|   | Y | 0 | Y |
+|   | Y |   | Y |
 
 ------
 
@@ -815,7 +806,7 @@ Condition Codes
 
 | V | S | C | Z |
 | - | - | - | - |
-|   | Y | 0 | Y |
+|   | Y |   | Y |
 
 
 ------
@@ -859,13 +850,6 @@ Condition Codes
 |   |   |   |   |
 
 Condition codes are unaffected by the zloop instruction.
-
-### Provisional Instructions
-
-Several instructions in the list above are marked as provisional. These may eventually be dropped from the instruction set if they
-don't provide sufficient benefit for the cost in MHz or FPGA resources for implementing them.
-
-For example, although a barrel shifter is defined, implementing one with a full 0-31 bit shift distance becomes a critical timing path item. Reducing the maximum shift distance to the range 0-15 looks like a better choice.
 
 ## The Ghyston Assembler 
 
@@ -928,6 +912,8 @@ The assembler provides a number of synonyms which can be used to save some typin
 | BRA CC [Rs or Imm]   | JR CC R15,[Rs or Imm] | Branch conditionally relative to PC |
 | RET [Rs]       | JR AL Rs           | Return from subroutine using Rlink (R14) unless another register is specified |
 | MOV Rd, imm | MOVI Rd, Imm | load register with 16b immediate value |
+| MOV Rd, Rs  | OR Rd, Rs, 0 | load register with register value |
+
 
 ### Assembler Directives
 
