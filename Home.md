@@ -894,11 +894,12 @@ The assembler provides a number of synonyms which can be used to save some typin
 
 | Synonym        | Equivalent Code    | Notes |
 | -------------- | ------------------ | ----- |
-| BRA [Rs or Imm]   | JR AL R15,[Rs or Imm] | Branch unconditionally relative to PC |
-| BRA CC [Rs or Imm]   | JR CC R15,[Rs or Imm] | Branch conditionally relative to PC |
-| RET [Rs]       | JR AL Rs           | Return from subroutine using Rlink (R14) unless another register is specified |
-| MOV Rd, imm | MOVI Rd, Imm | load register with 16b immediate value |
-| MOV Rd, Rs  | OR Rd, Rs, 0 | load register with register value |
+| BRA [Rs or  Imm] | JR AL R15,[Rs or Imm] | branch unconditionally relative to PC |
+| BRA CC [Rs or Imm] | JR CC R15,[Rs or Imm] | branch conditionally relative to PC |
+| RET [Rs]       | JR AL Rs           | return from subroutine using Rlink (R14) unless another register is specified |
+| MOV Rd, imm | MOVI Rd, Imm | load register Rd with 16b immediate value |
+| MOV Rd, Rs | OR Rd, Rs, 0 | copy register Rs into register Rd |
+| NOT Rd, Rs | XOR Rd, Rs, -1 | bitwise invertion of register Rs into register Rd |
 
 
 ### Assembler Directives
