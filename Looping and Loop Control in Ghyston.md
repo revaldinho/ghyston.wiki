@@ -27,7 +27,7 @@ for ( r1 = 32 ; r1 > 0 ; r1-- ) {
 }
 ```
 
-In Ghyston this can be implemented simply as follows
+In Ghyston this can be implemented as follows
 
 ```assembly
       mov     r1, 32
@@ -42,7 +42,7 @@ The loop includes an overhead of two cycles for the counter and branch plus the 
 
 To make things slightly more efficient, Ghyston offers two instructions which combine the decrement of the counter with the check and branch : DJNZ and DJCS.
 
-DJNZ - decrement counter and branch if non-zero - is borrowed from the Z80. On the older CPU the DJNZ instruction is hard coded to use the B register for the counter. Ghyston can use any of the registers.
+DJNZ - decrement counter and branch if non-zero - is borrowed from the Z80. On the older CPU the DJNZ instruction is hard coded to use the B register for the counter. Ghyston can use any of its registers.
 
 DJNZ reduces the loop code to
 
@@ -75,11 +75,11 @@ top:  LOOP BODY
 end:			
 ```
 
-The zero delay loop will cycle endlessly from the bottom of the loop to the top. At the end of the loop the counter is decremented in the usual way, but the conditional branch is only taken when wanting to exit the loop rather than continue it..
+The zero delay loop will cycle endlessly from the bottom of the loop to the top. At the end of the loop the counter is decremented in the usual way, but the conditional branch is only taken when wanting to exit the loop rather than continue it.
 
 This look like more code than the original, with the need to setup the zloop counter outside the loop, and the same number of instructions in the loop. However, the overhead in cycle count for executing the loop is reduced because the pipeline never needs to be flushed.
 
-When the zloop instruction is encountered the CPU logs the address of the next instruction (as if it were a subroutine call) as the start of the loop, and the address of the instruction immediately after the loop, provided as an argument (offset to the PC). Execution continues into the loop with the PC incrementing after each instruction. but when the incremented PC would exit the loop instead it is replaced with the start instruction of the loop. In the three state Ghyston pipeline the processor will be fetching the instruction from the top of the loop as it's executing the 'sub r1, r1,1' code near the bottom.  In this way the processor pipeline never holds any instructions after the end of the loop and all pipe stages are already valid as execution returns to the top of the loop.
+When the zloop instruction is encountered the CPU logs the address of the next instruction (as if it were a subroutine return address) as the start of the loop. The address of the instruction immediately after the end of the loop is provided as an argument (offset to the PC). Execution continues into the loop with the PC incrementing after each instruction. but when the incremented PC would exit the loop instead it is replaced with the start instruction of the loop. In the three state Ghyston pipeline the processor will be fetching the instruction from the top of the loop as it's executing the 'sub r1, r1,1' code near the bottom.  In this way the processor pipeline never holds any instructions after the end of the loop and all pipe stages are already valid as execution returns to the top of the loop.
 
 So, here the overhead for executing the loop is only the counter decrement and conditional branch (break-out) instruction.
 
@@ -103,7 +103,7 @@ The overhead for the loop is now just one instruction and one cycle of execution
 
 ## Loop Unrolling
 
-In all implementations of the loop, the overhead can be reduced by unrolling, saving cycles of execution at the expense of code size.  Even the simplest loop can reduce it's execution overhead in this way, for example unrolling the first example 4 times as follows
+In all implementations of the loop, the overhead can be reduced by unrolling, saving cycles of execution at the expense of code size.  Even the simplest loop can reduce its execution overhead in this way, for example unrolling the first example 4 times as follows
 
 ```assembly
       mov    r1, 8      ; reduce the loop counter to 1/4 the original
@@ -119,20 +119,20 @@ The end result here is to spead the 4 cycle looping overhead over 4 iterations o
 
 ## Summary
 
-The following snapshot below shows how these different looping structures compare when considering the 3 pipe stage version of Ghyston running a tight 5 instruction loop.
+The snapshot below shows how these different looping structures compare when considering the 3 pipe stage version of Ghyston running a tight 5 instruction loop.
 
 ![LoopStats](LoopStats.png)
 
 The ZLOOP with DJCC breakout is always the fastest here for any like-for-like loop unrolling																
-ZLOOP with DJCC also gives the choice matching the speed of any other method, but using significantly fewer instructions (ie less loop unrolling) which can be a boon if TCM or cache is in short supply		
+ZLOOP with DJCC also gives the choice of matching the speed of any other method, but using significantly fewer instructions (ie less loop unrolling) which can be a boon when TCM or cache is in short supply		
 
 ### ZLOOP limitations
 
 The zloop command has some important restrictions.
 
 1. Although the zloop instruction can be used many times in a program, only one can be active at any one time. It's not possible to nest or overlap loops, because the processor has only one loop start and loop end register.
-2. When the zloop instruction itself is executed the pipeline is already filling with the first instructon(s) in the loop. For these to be valid none must have been fetched from beyond the end of the loop. The minimum number of instrucitons in a zero delay loop must be at least equal to N-1, where N is the number of processor pipe-stages
+2. When the zloop instruction itself is executed the pipeline is already filling with the first instructon(s) in the loop. For these to be valid none must have been fetched from beyond the end of the loop. The minimum number of instructions in a zero delay loop must be at least equal to N-1, where N is the number of processor pipe-stages
 3. The final instruction in a zero-delay loop cannot be a jsr - jump to subroutine - instruction. When the processor jumps to a subroutine it will return to the instruction immediately following the jump. If a jsr is used as the last instruction in the loop, then the return will arrive in the first instruction after the loop. Since this instruction is reached by bypassing the PC increment and check operation used by the zero-delay loop, the result is to exit the loop as if a break-out jump had been issues. 
 
-All of these need to be borne in mind when programming but none are a serious limitation. For best results the zloop should be used in the tightest inner loops. 
+All of these need to be borne in mind when programming but none is a serious limitation. For best results the zloop should be used in the tightest inner loops. 
 

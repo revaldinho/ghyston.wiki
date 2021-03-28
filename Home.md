@@ -251,7 +251,7 @@ Rd <- Rs1 & operand2
 
 Perform a bitwise logical AND of the two operands and store the result in the destination register.
 
-A 10 bit immediate can be used for one of the operands. This is zero-extended to 32 bits, allowing a range of 0-0x3FF to be specified.
+A 10 bit immediate can be used for one of the operands. This is sign-extended to 32 bits, allowing a numeric range of -512 <= immediate < 512.
 
 Condition Codes
 
@@ -621,7 +621,7 @@ Rd <- Rs1 * operand2
 
 Perform an unsigned 18x18 multiplication of the two operands, truncating the result to 32bits.
 
-A 10 bit immediate can be used for one of the operands. This is zero-extended to 32 bits, allowing a numeric range of 0 <= immediate < 1024.
+A 10 bit immediate can be used for one of the operands. This is sign-extended to 32 bits, allowing a numeric range of -512 <= immediate < 512.
 
 Condition Codes
 
@@ -678,7 +678,7 @@ Rd <- Rs1 | operand2
 
 Perform a bitwise logical OR of the two operands and store the result in the destination register.
 
-A 10 bit immediate can be used for one of the operands. This is zero-extended to 32 bits, allowing a range of 0-0x3FF to be specified.
+A 10 bit immediate can be used for one of the operands. This is sign-extended to 32 bits, allowing a numeric range of -512 <= immediate < 512.
 
 Condition Codes
 
@@ -786,7 +786,7 @@ Perform a bitwise logical XOR of the two operands and store the result in the de
 |  1   |      0    |   1   |
 |  1   |      1    |   0   |
 
-A 10 bit immediate can be used for one of the operands. This is zero-extended to 32 bits, allowing a range of 0-0x3FF to be specified.
+A 10 bit immediate can be used for one of the operands. This is sign-extended to 32 bits, allowing a numeric range of -512 <= immediate < 512.
 
 Condition Codes
 
