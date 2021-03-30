@@ -165,5 +165,15 @@ Although this benchmark is dominated by integer division operations, it also ben
 
 The hardware multiply alone improves the benchmark cycle count by about 15%. Rebasing the performance  measurements on this new value, Table 2 shows that the uplift for the dedicated looping instructions is even more marked in this configuration. The divider loop is used more often than the (software) multiplier loop and the looping instructions provide better acceleration for it.
 
+![PiLoopStats](PiLoopStats3.png)
+
+<u>Table 3: Pi Spigot Benchmark Timing, using 3 stage Ghyston Pipeline, hardware multiplication and loop unrolling</u>
+
+Staying with the multiplication in hardware, Table 3 shows how loop unrolling both improves performance and increases the code size. In this benchmark only the inner loop of the integer division routine is unrolled. The table shows results for 0, no unrolling, and unrolling to process either 2 or 4 bits in each run through the loop. The 100% performance measure is the same as in table 2 - running the benchmark with no unrolling and no dedicated looping instructions but keeping the single cycle multiplication in hardware.
+
+Simply unrolling the loop twice and staying with the conventional counting and branch instructions immediately betters the result seen in the previous table of using the zloop instruction alone. Unrolling to process 4 bits per loop improves the performance beyond the best result in Table 2. At this point however the code size has increased from 117 instructions to 139.
+
+Adding the zloop and djnz instruction into the test still improves performance over the unrolling alone, but the returns are diminishing: the more the loop is unrolled, the fewer cycles can be saved branching from bottom to top. The benchmark at least shows how these instructions can help to balance code size and performance.
+
 
 
