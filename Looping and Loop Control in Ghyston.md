@@ -10,12 +10,15 @@ Ghyston offers several different kind of looping control instructions
 ## Contents
 
 - [Looping and Loop Control in Ghyston](#looping-and-loop-control-in-ghyston)
+  * [Contents](#contents)
   * [Implementing Simple Loops](#implementing-simple-loops)
   * [Dedicated Looping Instructions](#dedicated-looping-instructions)
   * [Zero Delay Loops](#zero-delay-loops)
+  * [ZLOOP limitations](#zloop-limitations)
   * [Loop Unrolling](#loop-unrolling)
   * [Summary](#summary)
-    + [ZLOOP limitations](#zloop-limitations)
+  * [Benchmark Examples](#benchmark-examples)
+    + [Digits of Pi](#digits-of-pi)
 
 ## Implementing Simple Loops
 
@@ -101,6 +104,16 @@ end:
 
 The overhead for the loop is now just one instruction and one cycle of execution.
 
+## ZLOOP limitations
+
+The zloop command has some important restrictions.
+
+1. Although the zloop instruction can be used many times in a program, only one can be active at any one time. It's not possible to nest or overlap loops, because the processor has only one loop start and loop end register.
+2. When the zloop instruction itself is executed the pipeline is already filling with the first instructon(s) in the loop. For these to be valid none must have been fetched from beyond the end of the loop. The minimum number of instructions in a zero delay loop must be at least equal to N-1, where N is the number of processor pipe-stages
+3. The final instruction in a zero-delay loop cannot be a jsr - jump to subroutine - instruction. When the processor jumps to a subroutine it will return to the instruction immediately following the jump. If a jsr is used as the last instruction in the loop, then the return will arrive in the first instruction after the loop. Since this instruction is reached by bypassing the PC increment and check operation used by the zero-delay loop, the result is to exit the loop as if a break-out jump had been issues. 
+
+All of these need to be borne in mind when programming but none is a serious limitation. For best results the zloop should be used in the tightest inner loops. 
+
 ## Loop Unrolling
 
 In all implementations of the loop, the overhead can be reduced by unrolling, saving cycles of execution at the expense of code size.  Even the simplest loop can reduce its execution overhead in this way, for example unrolling the first example 4 times as follows
@@ -126,13 +139,31 @@ The snapshot below shows how these different looping structures compare when con
 The ZLOOP with DJCC breakout is always the fastest here for any like-for-like loop unrolling																
 ZLOOP with DJCC also gives the choice of matching the speed of any other method, but using significantly fewer instructions (ie less loop unrolling) which can be a boon when TCM or cache is in short supply		
 
-### ZLOOP limitations
+## Benchmark Examples
 
-The zloop command has some important restrictions.
+### Digits of Pi
 
-1. Although the zloop instruction can be used many times in a program, only one can be active at any one time. It's not possible to nest or overlap loops, because the processor has only one loop start and loop end register.
-2. When the zloop instruction itself is executed the pipeline is already filling with the first instructon(s) in the loop. For these to be valid none must have been fetched from beyond the end of the loop. The minimum number of instructions in a zero delay loop must be at least equal to N-1, where N is the number of processor pipe-stages
-3. The final instruction in a zero-delay loop cannot be a jsr - jump to subroutine - instruction. When the processor jumps to a subroutine it will return to the instruction immediately following the jump. If a jsr is used as the last instruction in the loop, then the return will arrive in the first instruction after the loop. Since this instruction is reached by bypassing the PC increment and check operation used by the zero-delay loop, the result is to exit the loop as if a break-out jump had been issues. 
+One of the tests in Ghyston's regression suite is a program to calculate digits of Pi using a [spigot algorithm](http://web.archive.org/web/20110716080608/http://www.mathpropress.com/stan/bibliography/spigot.pdf).
 
-All of these need to be borne in mind when programming but none is a serious limitation. For best results the zloop should be used in the tightest inner loops. 
+The code has been ported and optimized for Ghyston's instruction set and pipeline from a previous version written for the [OPC7 CPU](https://revaldinho.github.io/opc/opc7spec.html). 
+
+Program execution is dominated by 32 bit integer division and multiplication. Using different assembly time options, the following table was computed.
+
+![PiLoopStats](PiLoopStats1.png)
+
+<u>Table 1: Pi Spigot Benchmark Timing, using 3 stage Ghyston Pipeline and software multiplication routine</u>
+
+Row 1 shows the baseline performance for the Pi-spigot-rev program, using conventional looping and software routines for the multiply and integer division operations. 
+
+The next three rows show the impact of adding ZLOOP and DJxx instructions into the ISA. Adding DJNZ improves throughput by 8%; adding ZLOOP alone improves it by 14%; combining the two gives an uplift of 25%.
+
+![PiLoopStats](PiLoopStats2.png)
+
+<u>Table 2: Pi Spigot Benchmark Timing, using 3 stage Ghyston Pipeline and hardware multiplication</u>
+
+Although this benchmark is dominated by integer division operations, it also benefits from implementing the single cycle multiply instruction in hardware as far as the cycle count is concerned. (Including the hardware multiply instruction may restrict the maximum operating frequency, but that's topic for another time.) 
+
+The hardware multiply alone improves the benchmark cycle count by about 15%. Rebasing the performance  measurements on this new value, Table 2 shows that the uplift for the dedicated looping instructions is even more marked in this configuration. The divider loop is used more often than the (software) multiplier loop and the looping instructions provide better acceleration for it.
+
+
 
