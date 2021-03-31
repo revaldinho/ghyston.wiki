@@ -39,8 +39,8 @@ The Goram CPU is not yet included here.
       - [BSET - set bit](#bset---set-bit)
       - [BTST - test bit](#btst---test-bit)
       - [CMP - compare](#cmp---compare)
-      - [DJCC - decrement register and jump if carry clear](#djcc---decrement-register-and-jump-if-carry-clear)
-      - [DJCS - decrement register and jump if carry set](#djcs---decrement-register-and-jump-if-carry-set)
+      - [DJMI - decrement register and jump if minus](#djmi---decrement-register-and-jump-if-minus)
+      - [DJPL - decrement register and jump if plus](#djpl---decrement-register-and-jump-if-plus)
       - [DJNZ - decrement register and jump if non-zero](#djnz---decrement-register-and-jump-if-non-zero)
       - [DJZ - decrement register and jump if zero](#djz---decrement-register-and-jump-if-zero)
       - [JMP - unconditional jump to new program location](#jmp---unconditional-jump-to-new-program-location)
@@ -378,17 +378,17 @@ Condition Codes
 
 ------
 
-#### DJCC - decrement register and jump if carry clear
+#### DJMI - decrement register and jump if minus
 
 ```
-DJCC Rs1, imm10
+DJMI Rs1, imm10
 ```
 
 result - Rs-1 ; Rs = result ; PC <- (result < 0 ) ?  PC + operand2 : PC+1
 
-Decrement the register Rs1 and, if the outgoing carry is clear, add the second operand to the PC and jump to the new address. 
+Decrement the register Rs1 and, if the result is negative, add the second operand to the PC and jump to the new address. 
 
-Following a subtract or compare the carry is treated as 'not borrow', so the carry will be set if the result is greater than or equal to zero and clear if less than zero. This instruction can also be thought of as 'decrement-and-jump-if-less-than-zero'.
+This instruction can also be thought of as 'decrement-and-jump-if-less-than-zero'.
 
 A 10 bit immediate is used for the second operand. This is sign-extended to 32 bits, allowing a numeric range of -512 <= immediate < 512.
 
@@ -396,17 +396,17 @@ None of the flags are affected by this instruction.
 
 ------
 
-#### DJCS - decrement register and jump if carry set
+#### DJPL - decrement register and jump if plus
 
 ```
-DJCS Rs1, imm10
+DJPL Rs1, imm10
 ```
 
 result - Rs-1 ; Rs = result ; PC <- (result >=0 ) ?  PC + operand2 : PC+1
 
-Decrement the register Rs1 and, if the outgoing carry is set, add the second operand to the PC and jump to the new address.
+Decrement the register Rs1 and, if the result is positive (including zero), add the second operand to the PC and jump to the new address.
 
-Following a subtract or compare the carry is treated as 'not borrow', so the carry will be set if the result is greater than or equal to zero and clear if less than zero. This instruction can also be thought of as 'decrement-and-jump-if-greater-than-or-equal-to-zero'.
+This instruction can also be thought of as 'decrement-and-jump-if-greater-than-or-equal-to-zero'.
 
 A 10 bit immediate is used for the second operand. This is sign-extended to 32 bits, allowing a numeric range of -512 <= immediate < 512.
 

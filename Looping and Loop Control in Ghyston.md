@@ -43,7 +43,7 @@ The loop includes an overhead of two cycles for the counter and branch plus the 
 
 ## Dedicated Looping Instructions
 
-To make things slightly more efficient, Ghyston offers two instructions which combine the decrement of the counter with the check and branch : DJNZ and DJCS.
+To make things slightly more efficient, Ghyston offers two instructions which combine the decrement of the counter with the check and branch : DJNZ and DJPL.
 
 DJNZ - decrement counter and branch if non-zero - is borrowed from the Z80. On the older CPU the DJNZ instruction is hard coded to use the B register for the counter. Ghyston can use any of its registers.
 
@@ -55,12 +55,12 @@ top:  LOOP BODY
       djnz    r1, top
 ```
 
-DJCS - decrement counter and branch if carry set - is a similar instruction, but rather than finishing when the loop counter reaches zero, this one finishes when the loop counter goes negative. (For decement/subtractions the carry out of the ALU is inverted to signify borrow.) This can be more convenient for loops where the counter is used a part of the body code, for example as a table offset or similar. For the loop here DJCS would need to start with the initial value one lower than DJNZ.
+DJPL - decrement counter and branch if plus - is a similar instruction, but rather than finishing when the loop counter reaches zero, this one finishes when the loop counter goes negative. This can be more convenient for loops where the counter is used a part of the body code, for example as a table offset or similar. For the loop here DJPL would need to start with the initial value one lower than DJNZ.
 
 ```assembly
       mov    r1, 31
 top:  LOOP BODY
-      djcs   r1, top
+      djpl   r1, top
 ```
 
 Both of these instructions would save a single instruction and one cycle each time around the loop, but the overhead is still 3 cycles.
@@ -86,19 +86,19 @@ When the zloop instruction is encountered the CPU logs the address of the next i
 
 So, here the overhead for executing the loop is only the counter decrement and conditional branch (break-out) instruction.
 
-To improve things further the counter decrement and conditional branch can be combined by using one of Ghyston's other instructions: DJCC and DJZ.
+To improve things further the counter decrement and conditional branch can be combined by using one of Ghyston's other instructions: DJMI and DJZ.
 
 DJZ - decrement and jump on zero - is the complement of the DJNZ instruction. The nominated counter is decremented and the conditional branch is executed when the result is zero.
 
-DJCC - decrement and jump on carry clear - is the complement of the DJCS instruction.. The nominated counter is decremented and the conditional branch is executed when the result is less than zero.
+DJMI - decrement and jump on minus - is the complement of the DJPL instruction.. The nominated counter is decremented and the conditional branch is executed when the result is less than zero.
 
-The following code shows how the loop is rewritten with DJCC.
+The following code shows how the loop is rewritten with DJMI.
 
 ```assembly
       mov     r1, 31
       zloop   end
 top:  LOOP BODY
-      djcc    r1, end
+      djmi    r1, end
 end:			
 ```
 
@@ -136,8 +136,8 @@ The snapshot below shows how these different looping structures compare when con
 
 ![LoopStats](LoopStats.png)
 
-The ZLOOP with DJCC breakout is always the fastest here for any like-for-like loop unrolling																
-ZLOOP with DJCC also gives the choice of matching the speed of any other method, but using significantly fewer instructions (ie less loop unrolling) which can be a boon when TCM or cache is in short supply		
+The ZLOOP with DJMI breakout is always the fastest here for any like-for-like loop unrolling																
+ZLOOP with DJMI also gives the choice of matching the speed of any other method, but using significantly fewer instructions (ie less loop unrolling) which can be a boon when TCM or cache is in short supply		
 
 ## Benchmark Examples
 
@@ -173,7 +173,9 @@ Staying with the multiplication in hardware, Table 3 shows how loop unrolling bo
 
 Simply unrolling the loop twice and staying with the conventional counting and branch instructions immediately betters the result seen in the previous table of using the zloop instruction alone. Unrolling to process 4 bits per loop improves the performance beyond the best result in Table 2. At this point however the code size has increased from 117 instructions to 139.
 
-Adding the zloop and djnz instruction into the test still improves performance over the unrolling alone, but the returns are diminishing: the more the loop is unrolled, the fewer cycles can be saved branching from bottom to top. The benchmark at least shows how these instructions can help to balance code size and performance.
+Adding the zloop and djnz instruction into the test still improves performance over the unrolling alone, but the returns are diminishing: the more the loop is unrolled, the fewer cycles can be saved branching from bottom to top. Unrolling the loop 8 or even 16 times would both improve overall performance and reduce the benefit from zloop and djnz almost to nil. 
+
+The benchmark at least shows how these dedicated looping instructions can help to balance code size and performance: using just the looping instructions and no unrolling is close to matching the performance of the 4 times unrolled loops while retaining the smallest code size.
 
 
 
