@@ -90,13 +90,13 @@ These instructions have all been considered together for this evaluation, althou
 
 Including the DJ instructions has more of a hit on MHZ than the ZLOOP instruction, so these are definitely not free. However, they are more generally useful (and usable) than the zero-overhead loop instruction - there are no restrictions on nesting for example - and they make for a small code saving in tight loops.
 
-In both pipe configurations there is a clear benefit in having the instructions for specific benchmarks, but overall there is actually a slight loss in performance for the two stage pipe version.
+In the evaluation of cycle efficiency (described in the [Loops and Looping Control](https://github.com/revaldinho/ghyston/wiki/Looping-and-Loop-Control-in-Ghyston) document) the DJXX instructions offered impressive performance gains in the Pi spigot on the 3 state pipeline. After running all the benchmarks now and in both pipe configurations, there is a clear benefit in having the instructions for specific benchmarks, but overall there is actually a slight loss in performance for the two stage pipe version.
 
 The DJXX instructions work well together with the ZLOOP, so if we consider the two as a single package and look at the results again we get this table instead.
 
 ![ZLoopDJEval](ZLoopDJEval.png)
 
-The overall MHz number has tumbled a little further in the 2 pipe-stage case, and although the numbers are positive for all cases now they are not as good as they were for ZLOOP alone.
+Again, the cycle efficiency improvements are impressive - 19-23% for specific benchmarks in both pipe configurations. However, the overall MHz number has tumbled a little further again in the 2 pipe-stage case, and although the numbers are positive for all cases now they are not as good as they were for ZLOOP alone. The case for including DJXX is not compelling, unless the RTL can be tweaked to improve timing and that is certainly a possibility. Perhaps sticking with just one of the DJNZ/Z and DJMI/PL pair will make that easier.
 
 #### [MUL - Hardware Multiplication](https://github.com/revaldinho/ghyston/wiki#mul---multiply)
 
@@ -104,9 +104,7 @@ The overall MHz number has tumbled a little further in the 2 pipe-stage case, an
 
 The Spartan FPGA provides dedicated DSP slices, the DSP48, which implements an 18x18 integer multiplication in a single clock cycle.  If not used these slices are wasted, since they can't be used for generic logic. Targetting this for a single cycle multiply instruction then is good use of the resource. However, including the MUL instruction causes a major hit in the maximum frequency achievable. Top speed is reduced from 112MHz to under 90Mhz for both pipe configurations.
 
-We should expect the pi-spigot program is get a boost from this instruction as it is heavily dependent on multiplication operations (although not quite to the same extent as it is on integer division operations). There is a big speed up in that benchmark, and more so for the 2 pipe-stage configuration. However, this improvement of 13% at best doesn't offset the loss of MHz for the pi-spigot. Worse still, the programs which aren't heavily reliant on multiplications at all only see the loss of MHz with no mitigation.
-
-This instruction limits the CPU speed too much so should be removed from the core instruction set. An alternative co-processor could be provided instead for applications which need to use multiplication operations heavily.
+We should expect the pi-spigot program is get a boost from this instruction as it is heavily dependent on multiplication operations (although not quite to the same extent as it is on integer division operations). Again, as with the DJXX instructions there was a broad hint to this effect in the [looping evaluation](https://github.com/revaldinho/ghyston/wiki/Looping-and-Loop-Control-in-Ghyston). There is a big speed up in the Pi benchmark, and more so for the 2 pipe-stage configuration. However, this improvement of 13% at best doesn't offset the loss of MHz for the pi-spigot. Worse still, the programs which aren't heavily reliant on multiplications at all only see the loss of MHz with no mitigation.
 
 #### [NEG - 2's complement instruction](https://github.com/revaldinho/ghyston/wiki#neg---negate---2s-complement-inversion)
 
@@ -119,15 +117,6 @@ NEG is far from an essential instruction. In the benchmarks here it actually onl
 ARM has the both normal and reverse subtract operations which makes NEG 'free'. The Ferranti F100-L has the same reverse subtract operation too.
 
 In the analysis for Ghyston then, NEG doesn't cost much in the way of MHz for the three pipe stage configuration, provides a 1.6% speed up in the best case and no significant loss of performance overall. For the two stage pipeline, there's more of a MHz loss and that outweighs any benefit in the best case and costs over 4% of performance overall. 
-
-Even so, if the DJXX instructions were being implemented, then NEG at least synthesizes faster than those instructions in which case they would be the limiting factor in processor MHz, so NEG could be considered free in both two and three instruction pipelines. It's not a compelling case for inclusion. Perhaps an alterative should be considered:
-
-- would a reverse subtraction be more generally useful (and no slower)?
-- would a dedicated ABS(olute) operation be better and more representative of the actual use of NEG ?
-  - in the nqueens example the NEG instruction turns a sequence of three instructions into two. For -ve numbers the cycle count remains at 3 (due to a branch) but for +ve numbers the cycle count is reduced from 3 to 2
-  - using a dedicated ABS function would reduced the sequence to a single instruction
-  - cycle count would be 1 for all cases
-  - nqueens would get a more significant boost and possibly that would make the overall benefit positive, depending on how much, if any, hit to MHz there would be for ABS
 
 #### Full Range Barrel Shifting
 
@@ -155,9 +144,16 @@ The case for inclusion of the multiplier is very clear cut - it's out. Although 
 
 - Investigate a generic hardware accelerator interface for a multiplier unit
 
-The negate instruction isn't popular in other CPUs, and provide only a marginal gain here in the three-pipe stage case, and a slightly negative one in the two pipe stage configuration. It should be dropped, but there is scope to consider a reverse subtract or absolute value instruction instead.
+The negate instruction isn't popular in other CPUs, and provide only a marginal gain here in the three-pipe stage case, and a slightly negative one in the two pipe stage configuration. Even so, if the DJXX instructions were being implemented, then NEG at least synthesizes faster than those instructions in which case DJXX would be the limiting factor in processor MHz and NEG could be considered free. It's not a compelling case for inclusion. Perhaps an alterative should be considered:
+
+- would a reverse subtraction be more generally useful (and no slower)?
+- would a dedicated ABS(olute) operation be better and more representative of the actual use of NEG ?
+  - in the nqueens example the NEG instruction turns a sequence of three instructions into two. For -ve numbers the cycle count remains at 3 (due to a branch) but for +ve numbers the cycle count is reduced from 3 to 2
+  - using a dedicated ABS function would reduced the sequence to a single instruction
+  - cycle count would be 1 for all cases
+  - nqueens would get a more significant boost and possibly that would make the overall benefit positive, depending on how much, if any, hit to MHz there would be for ABS
 
 - Run a trial of ABS in nqueens to see what the best case performance would be
 
-Limiting the barrel shifter to 0-15 places appears to be the best plan - it saves some small amount of hardware and doesn't impact maximum operating speed significantly. A full 32 place shifter would be more convenient, but the 5-8% loss of MHz just seems too high a price to pay.
+Considering the full barrel shifter, it seems that limiting the shift distance to the range 0-15 appears to be the best plan - it saves some small amount of hardware and doesn't impact maximum operating speed significantly. A full 32 place shifter would be more convenient, but the 5-8% loss of MHz just seems too high a price to pay. None of the benchmarks here would come close to recovering that kind of dent in the operating frequency.
 
