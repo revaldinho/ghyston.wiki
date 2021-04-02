@@ -12,7 +12,7 @@
 
 ## Background
 
-Although Ghyston doesn't have any real commonality with the previous [One Page Computing (OPC) project](https://revaldinho.github.io/opc/) as far as the structure of the CPU is concerned, although the assembler and many of the benchmarks were ported directly.
+Although Ghyston doesn't have any real commonality with the previous [One Page Computing (OPC) project](https://revaldinho.github.io/opc/) as far as the structure of the CPU is concerned, the assembler and many of the benchmarks were ported directly.
 
 Ghyston is a fully pipelined, Harvard Architecture CPU where all instructions complete in a single cycle once the pipeline is full. The instruction word is 24 bits wide and the data word is 32 bits wide. There are two build-time configurations currently, enabling a 2 or 3 pipe-stage version to be built. Additionally, and described elsewhere, a number of optional instructions are being evaluated on top of the core instruction set. Some of these will improve performance of Ghyston further and will be included in any updated analysis later.
 
