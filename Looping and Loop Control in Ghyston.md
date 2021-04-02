@@ -128,7 +128,7 @@ top:  LOOP BODY		     ; repeat the loop body code 4 times
       bra nz top
 ```
 
-The end result here is to spead the 4 cycle looping overhead over 4 iterations of the loop - ie reducing the overhead to just a single cycle per iteration which is the same as the zloop/djcc combination above. The difference is that loop unrolling bulks up the code which may cause issues if tightly coupled memory or cache is in short supply. It's also possible to unroll the zloop version too of course: unrolling once doubles the code size but reduces the overhead to a 1/2 cycle per iteration.
+The end result here is to spread the 4 cycle looping overhead over 4 iterations of the loop - ie reducing the overhead to just a single cycle per iteration which is the same as the zloop/djcc combination above. The difference is that loop unrolling bulks up the code which may cause issues if tightly coupled memory or cache is in short supply. It's also possible to unroll the zloop version too of course: unrolling once doubles the code size but reduces the overhead to a 1/2 cycle per iteration.
 
 ## Summary
 
