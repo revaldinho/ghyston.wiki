@@ -59,7 +59,7 @@ The other side of the performance evaluation is instruction benchmarking - which
 5. fact - a simple recursive factorial program
 6. fib - a fibonacci sequence generator
 7. nqueens - the NQUEENS problem, ported from BASIC to OPC7 assembler and then to Ghyston
-8. pi-spigot-rev - a spigot algortihm computing digits of Pi, ported from the OPC7 version, dominated by integer division and to a lesser extent integer multiplication
+8. pi-spigot-rev - a spigot algorithm computing digits of Pi, ported from the OPC7 version, dominated by integer division and to a lesser extent integer multiplication
 
 ### Comparing Two and Three Stage Pipe Performance
 
@@ -75,7 +75,7 @@ All optional instructions in the evaluations below are compared for both pipelin
 
 ### Instruction Evaluations
 
-#### ZLOOP
+#### [ZLOOP](Home.md#zloop---zero-overhead-loop)
 
 ![ZLoopEval](ZLoopEval.png)
 
