@@ -75,7 +75,7 @@ All optional instructions in the evaluations below are compared for both pipelin
 
 ### Instruction Evaluations
 
-#### [ZLOOP](Home.md#zloop---zero-overhead-loop)
+#### [ZLOOP](https://github.com/revaldinho/ghyston/wiki#zloop---zero-overhead-loop)
 
 ![ZLoopEval](ZLoopEval.png)
 
@@ -83,7 +83,7 @@ ZLOOP appears to be a very effective addition to the instruction set. There is s
 
 The cost of adding ZLOOP is in the additional 32b loop start and end address registers and some comparison and PC muxing logic.
 
-#### DJNZ/Z/MI/PL
+#### [DJNZ](https://github.com/revaldinho/ghyston/wiki#djnz---decrement-register-and-jump-if-non-zero)/[Z](https://github.com/revaldinho/ghyston/wiki#djz---decrement-register-and-jump-if-zero)/[MI](https://github.com/revaldinho/ghyston/wiki#djmi---decrement-register-and-jump-if-minus)/[PL](https://github.com/revaldinho/ghyston/wiki#djpl---decrement-register-and-jump-if-plus)
 
 ![DJXXEval](DJXXEval.png)
 
@@ -93,7 +93,13 @@ Including the DJ instructions has more of a hit on MHZ than the ZLOOP instructio
 
 In both pipe configurations there is a clear benefit in having the instructions for specific benchmarks, but overall there is actually a slight loss in performance for the two stage pipe version.
 
-#### Hardware Multiplication
+The DJXX instructions work well together with the ZLOOP, so if we consider the two as a single package and look at the results again we get this table instead.
+
+![ZLoopDJEval](ZLoopDJEval.png)
+
+The overall MHz number has tumbled a little further in the 2 pipe-stage case, and although the numbers are positive for all cases now they are not as good as they were for ZLOOP alone.
+
+#### [MUL - Hardware Multiplication](https://github.com/revaldinho/ghyston/wiki#mul---multiply)
 
 ![MulEval](MulEval.png)
 
@@ -103,7 +109,7 @@ We should expect the pi-spigot program is get a boost from this instruction as i
 
 This instruction limits the CPU speed too much so should be removed from the core instruction set. An alternative co-processor could be provided instead for applications which need to use multiplication operations heavily.
 
-#### NEG - 2's complement instruction
+#### [NEG - 2's complement instruction](https://github.com/revaldinho/ghyston/wiki#neg---negate---2s-complement-inversion)
 
 ![NegEval](NegEval.png)
 
@@ -137,3 +143,22 @@ Finally, synthesis was done for a full 32 place barrel shifter and one restricte
 Loss in maximum frequency is significant here, particularly for the 2 pipe stage case. It's unlikely that any of the benchmarks in this particular basket would offset the MHz drop with improved cycle efficiency.
 
 Limiting shifts to 16 places isn't a major restriction - it's easy to use two instructions to get a 32 place shift - although it is inconvenient from a programming point of view, particularly for byte handling using the word-wide load/store operations. 
+
+### Conclusion and Further Work
+
+Based on the data here, the only instruction which is an obvious improvement on the basic machine is ZLOOP.  This provides significantly improved cycle efficiency on specific benchmarks and a comfortable overall improved cycle efficiency across the entire set. It's particularly good for the three pipe configuration, but still a good addition for the lower latency two pipe case.
+
+The DJXX instructions also provide a significant boost to specific benchmarks, but disappointingly do not have the same easy justification across the whole benchmark set as does the ZLOOP instruction. Employing DJNZ/Z/MI/PL and ZLOOP together appears attractive, and does produce almost additive cycle efficiency improvements, but the loss of MHz for this combination means that overall performance is still less than when using ZLOOP alone. 
+
+- Perhaps there is some recoding of the RTL which could be done to reduce MHz drop for DJXX ?
+
+The case for inclusion of the multiplier is very clear cut - it's out. Although it improves cycle counts in a few of the benchmarks, the hit in maximum operating speed is so much that it always ends up reducing overall performance. For benchmarks which don't use multiply operations at all there are no mitigating factors. 
+
+- Investigate a generic hardware accelerator interface for a multiplier unit
+
+The negate instruction isn't popular in other CPUs, and provide only a marginal gain here in the three-pipe stage case, and a slightly negative one in the two pipe stage configuration. It should be dropped, but there is scope to consider a reverse subtract or absolute value instruction instead.
+
+- Run a trial of ABS in nqueens to see what the best case performance would be
+
+Limiting the barrel shifter to 0-15 places appears to be the best plan - it saves some small amount of hardware and doesn't impact maximum operating speed significantly. A full 32 place shifter would be more convenient, but the 5-8% loss of MHz just seems too high a price to pay.
+
