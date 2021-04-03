@@ -27,6 +27,7 @@ NB not all combinations of all features have been run through the process, but t
   - [DJNZ](#djnz---decrement-register-and-jump-if-non-zero)/[Z](#djz---decrement-register-and-jump-if-zero)/[MI](#djmi---decrement-register-and-jump-if-minus)/[PL](#djpl---decrement-register-and-jump-if-plus)
   - [MUL - Hardware Multiplication](#mul---multiply)
   - [NEG - 2's complement instruction](#neg---negate---2s-complement-inversion)
+  - [ABS - absolute value](#ABS-Absolute-Value)
   - [Full Range Barrel Shifting](#full-range-barrel-shifting)
 + [Conclusion and Further Work](#conclusion-and-further-work)
 
@@ -151,7 +152,7 @@ The table below gives the cycle counts for the different sequences for positive 
 
 ![AbsComparison](AbsComparison.png)
 
- Implementing the NEG instruction actually only saved one instruction and one clock cycle when the a negative number was presented to the code. Even so, in the nqueens tests this improved cycle efficiency by up to 2%. Using a single ABS instruction reduces the code to just 1 instruction and a single cycle in all cases, so we should expect to see much better cycle efficiency for this particular test. However the new instruction introduces some additional logic on the register file write enable logic, using value of the newly computed sign bit to determine whether or not to block the register write. This, and the related bypass path through the register file, is usually the critical timing path for the CPU, so to go with the improved cycles efficiency we might also see some MHz loss in operating frequency.
+ Implementing the NEG instruction actually only saved one instruction and one clock cycle when the a negative number was presented to the code. Even so, in the nqueens tests this improved cycle efficiency by up to 2%. Using a single ABS instruction reduces the code to just 2 instructions and two cycles in all cases, so we should expect to see much better cycle efficiency for this particular test. However the new instruction introduces some additional logic on the register file write enable logic, using value of the newly computed sign bit to determine whether or not to block the register write. This, and the related bypass path through the register file, is usually the critical timing path for the CPU, so to go with the improved cycles efficiency we might also see some MHz loss in operating frequency.
 
 The next table shows the overall effect of these conflicting behaviours in practice.
 

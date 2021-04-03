@@ -219,6 +219,24 @@ The following table summaries the processor instruction set
 
 ### Instruction Descriptions
 
+#### ABS - absolute value
+
+```
+ABS Rd
+```
+
+Rd <- absolute value (Rd)
+
+Compute the absolute value of the given register. The operation is performed by doing a reverse subtraction of Rd from zero and writing back the result to Rd only if the result is positive.
+
+Condition Codes
+
+| V    | S    | C    | Z    |
+| ---- | ---- | ---- | ---- |
+| Y    | Y    | Y    | Y    |
+
+------
+
 #### ADD - addition
 
 ```
