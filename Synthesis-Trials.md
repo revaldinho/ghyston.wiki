@@ -2,12 +2,13 @@
 
 This document describes some synthesis trials using different configurations of the CPU to include or exclude some instructions which might not make the final cut. 
 
-Instructions under consideration include
+Instructions under consideration are
 
 - DJNZ/Z/MI/PL - loop counter decrement and conditional branches
 - ZLOOP - zero-overhead loop control
 - MUL - a single cycle 18x18 hardware multiply instruction
 - NEG - single cycle 2's complement 
+- ABS - absolute value 
 - Full 32 place shifting for the barrel shifter
   - Without this option the barrel shifter is limited to 0-15 places rather than 0-31 per instruction
 
@@ -118,6 +119,46 @@ ARM has the both normal and reverse subtract operations which makes NEG 'free'. 
 
 In the analysis for Ghyston then, NEG doesn't cost much in the way of MHz for the three pipe stage configuration, provides a 1.6% speed up in the best case and no significant loss of performance overall. For the two stage pipeline, there's more of a MHz loss and that outweighs any benefit in the best case and costs over 4% of performance overall. 
 
+#### ABS - Absolute Value
+
+![AbsEval](AbsEval.png)
+
+Related to the NEG operation is ABS - this instruction computes the 2's complement of a given register and, if the result is positive writes the new value back to the register file. 
+
+In the benchmark tests here, the only time NEG was used was in a small section of code computing an absolute value for a number. Statistic for the NEG instruction weren't compelling, see above, so perhaps simply implementing the absolute function as an instruction would be better.
+
+This is the original code.
+
+```
+     sub   r1,r1, r2    # T= A(X)-A(Y)
+     bra pl next
+     movi  r0, 0
+     sub   r1, r0, r1
+next:
+```
+
+This is the code with the NEG instruction implemented.
+
+          sub   r1,r1, r2    # T= A(X)-A(Y)
+          bra pl next
+          neg   r1, r1
+    next:
+FInally this is the code with the single ABS instruction.
+
+         sub   r1,r1, r2    # T= A(X)-A(Y)
+         abs   r1, r1
+The table below gives the cycle counts for the different sequences for positive and negative numbers and for the different pipe line depths
+
+![AbsComparison](AbsComparison.png)
+
+ Implementing the NEG instruction actually only saved one instruction and one clock cycle when the a negative number was presented to the code. Even so, in the nqueens tests this improved cycle efficiency by up to 2%. Using a single ABS instruction reduces the code to just 1 instruction and a single cycle in all cases, so we should expect to see much better cycle efficiency for this particular test. However the new instruction introduces some additional logic on the register file write enable logic, using value of the newly computed sign bit to determine whether or not to block the register write. This, and the related bypass path through the register file, is usually the critical timing path for the CPU, so to go with the improved cycles efficiency we might also see some MHz loss in operating frequency.
+
+The next table shows the overall effect of these conflicting behaviours in practice.
+
+![AbsEval](AbsEval.png)
+
+The improvement in cycle efficiency for the nqueens test is clear - 6.1 to 7.3% depending on the pipe-depth of the machine. However, the loss in MHz is clear too and more than outweighs the improved cycle counts for the nqueens benchmark. For the other benchmarks which don't use the instruction at all, there is no mitigation and the overall effect of the instruction is dominated by the loss in MHz.
+
 #### Full Range Barrel Shifting
 
 Finally, synthesis was done for a full 32 place barrel shifter and one restricted to just 16 places, but the benchmarks haven't been run with this change yet.
@@ -144,16 +185,12 @@ The case for inclusion of the multiplier is very clear cut - it's out. Although 
 
 - Investigate a generic hardware accelerator interface for a multiplier unit
 
-The negate instruction isn't popular in other CPUs, and provide only a marginal gain here in the three-pipe stage case, and a slightly negative one in the two pipe stage configuration. Even so, if the DJXX instructions were being implemented, then NEG at least synthesizes faster than those instructions in which case DJXX would be the limiting factor in processor MHz and NEG could be considered free. It's not a compelling case for inclusion. Perhaps an alterative should be considered:
+The negate instruction isn't popular in other CPUs, and provide only a marginal gain here in the three-pipe stage case, and a slightly negative one in the two pipe stage configuration. Even so, if the DJXX instructions were being implemented, then NEG at least synthesizes faster than those instructions in which case DJXX would be the limiting factor in processor MHz and NEG could be considered free. It's not a compelling case for inclusion. 
 
 - would a reverse subtraction be more generally useful (and no slower)?
-- would a dedicated ABS(olute) operation be better and more representative of the actual use of NEG ?
-  - in the nqueens example the NEG instruction turns a sequence of three instructions into two. For -ve numbers the cycle count remains at 3 (due to a branch) but for +ve numbers the cycle count is reduced from 3 to 2
-  - using a dedicated ABS function would reduced the sequence to a single instruction
-  - cycle count would be 1 for all cases
-  - nqueens would get a more significant boost and possibly that would make the overall benefit positive, depending on how much, if any, hit to MHz there would be for ABS
 
-- Run a trial of ABS in nqueens to see what the best case performance would be
+Implementing ABS was evaluated too, aiming to improve cycle and code efficiency further for the one benchmark where NEG was used to accelerate an absolute value computation. This instruction provided a significant boost for the one case in reducing cycle count by up to 7%, but also caused a loss of MHz which more than outweighed the saving. Like the MUL instruction, ABS can't justify its inclusion on any single benchmark here and over the whole set degrades performance significantly and particularly for the 2 pipe stage case.
 
 Considering the full barrel shifter, it seems that limiting the shift distance to the range 0-15 appears to be the best plan - it saves some small amount of hardware and doesn't impact maximum operating speed significantly. A full 32 place shifter would be more convenient, but the 5-8% loss of MHz just seems too high a price to pay. None of the benchmarks here would come close to recovering that kind of dent in the operating frequency.
 
+One last note: the original design goal for Ghyston was to hit a 100MHz operating frequency, building for the Spartan 6 XC6SLX9 -3ns FPGA. This goal has been exceeded with the 112MHz result for the core instruction set, and having beaten the target it would be good to keep that improved level of performance. However, relaxing back to the 100MHz goal, only the MUL instruction would fail to hit the required performance. From that point of view any or all of the other instructions could still be included. A final decision may been to be postponed until more of the non-CPU system logic and busses are implemented.
