@@ -2,11 +2,15 @@
 
 ### Contents
 
++ [Contents](#contents)
 + [Background](#background)
 + [Division Routine Code](#division-routine-code)
 + [Multiplication routine](#multiplication-routine)
 + [The Pi Spigot Benchmark](#the-pi-spigot-benchmark)
+  - [Static Code Analysis](#static-code-analysis)
+  - [Dynamic Code Analysis](#dynamic-code-analysis)
 + [Cost of Implementation](#cost-of-implementation)
++ [Conclusion](#conclusion)
 + [Next Steps](#next-steps)
 + [Further Changes](#further-changes)
 
@@ -103,9 +107,77 @@ Again, we can calculate the result here by combining the data above with the ori
 
 ![PiPredication](PiPredication.png)
 
-Overall, this is a good improvement particularly for the three pipe stage case. CPI numbers have gone down, cycles have gone down and we have even save a couple of instructions from program code size.
+Overall, this is a good improvement particularly for the three pipe stage case. CPI numbers have gone down, cycles have gone down and we have even save a couple of instructions from program code size. Just making these keyhole optimization changes in the multiply and divide routines yields nearly 8% improved cycle counts for for the 3 pipe stage case and 2.5% for the 2 pipe stage configuration. 
 
-There may be other places in the code where branches skipping a cycle or two could be replaced with predication, but just making these keyhole optimization changes in the multiply and divide routines yields nearly 8% improved cycle counts for for the 3 pipe stage case and 2.5% for the 2 pipe stage configuration.
+In fact the OPC6 code tells us that predicated instructions aren't widely used, because in the OPC implementation and the proposed Ghyston operating mode the conditional execution is based on the standard flags. These could be updated as soon as a new instruction is executed, subject to that instruction's flag behaviour, so it's not possible to execute an instruction to, say, set the carry and then carry out a stream of instructions based on that carry value. It's more likely that the predication is used when traditionally just a single or pair of instructions might be skipped. 
+
+Just for reference then, the code blocks below shows statistics pulled from running an OPC6 equivalent pi-spigot program, also calculating just 16 digits of Pi.
+
+#### Static Code Analysis
+
+```
+Instructions using predication
+
+   inc[dst=pc]          4 : ******
+           sub          4 : ******
+           adc          4 : ******
+   dec[dst=pc]          3 : *****
+           jsr          3 : *****
+   add[dst=pc]          2 : ***
+           add          2 : ***
+   mov[dst=pc]          1 : **
+
+Predicate usage
+            nz         11 : ************************************************
+             c         10 : **************************************
+             z          2 : ************
+
+Instruction Summary by Type
+
+All instructions          :        143
+- Single word             :         85 (59.4%)
+- Two word                :         58 (40.6%)
+Predicated instructions   :         23 (16.1%)
+Jumps                     :         13
+Short Branches            :          7
+```
+
+This data shows that predication was used for just 23 of the 143 instructions in the total program. Most of the predicated instructions were actually used to implement jumps and branches. (Remember that on OPC6 a branch is essentially and addition operation using PC as a source and the destination register.) Only 3 predicated instructions were used where a register other than the PC was the destination, and only the NZ, C and Z conditions were ever used as pre-conditions.  
+
+#### Dynamic Code Analysis
+
+Dynamic code analysis of the simulation trace shows how often these instructions were actually executed at runtime.
+
+```
+Instructions using predication
+
+           sub      13824 : *********************************
+           adc      13824 : *********************************
+   add[dst=pc]       3485 : *********
+           add       2893 : *******
+   dec[dst=pc]       2137 : *****
+   inc[dst=pc]        890 : ***
+           jsr         13 : *
+   mov[dst=pc]          3 : *
+
+Predicate usage
+             c      30541 : *****************************************
+            nz       5667 : ************
+             z        861 : **
+
+Instruction Summary by Type
+
+All instructions          :     109510
+- Single word             :     102305 (93.4%)
+- Two word                :       7205 (6.6%)
+Predicated instructions   :      37069 (33.8%)
+Jumps                     :       6045
+Short Branches            :       3027
+```
+
+Although only 23 predicated instructions were used, they made up 33.8% of the total executed instruction count. Furthermore although just 3 of those instructions were non-branch/jump operations and in fact these instructions were the ones in the inner loop of the multiply and divide operations discussed here.These three make up 28K of the 37K predicated instructions which were executed  - i.e. around 75%. 
+
+Based on these statistics, it's likely that there's not much additional optimisation which could be done in the Ghyston case once ADDIF and SUBIF were implemented and used in the integer arithmetic routines as far as the Pi program is concerned.
 
 ### Cost of Implementation
 
@@ -139,7 +211,9 @@ It's definitely worth investigating predication in some more detail over the ful
 
 ### Further Changes
 
-Looking at the instruction encodings, it would be possible to make all Format E operations (any opcodes with bit 31 set) become predicated, three operand instructions. The encoding change would effectively lose one bit from the immediate field, reducing the maximum size of short immediates from 10 bits to 9 bits. That doesn't seem like a major loss. It's not clear that predication is useful for all these instructions, but it's important to retain some uniformity in instruction decoding to keep the decoding hardware regular and efficient, so making all or none of them predicated is the practical choice. There is some data on use of predication from the OPC machines which could be used to decide what to do here. Whether the current Ghyston benchmarks could make use of more predication will also become more obvious as the code is updated to add just ADDIF and SUBIF above.
+Looking at the instruction encodings, it would be possible to make all Format E operations (any opcodes with bit 31 set) become predicated, three operand instructions. The encoding change would effectively lose one bit from the immediate field, reducing the maximum size of short immediates from 10 bits to 9 bits. That doesn't seem like a major loss. It's not clear that predication is useful for all these instructions, but it's important to retain some uniformity in instruction decoding to keep the decoding hardware regular and efficient, so making all or none of them predicated is the practical choice. 
+
+The data from the OPC6 code suggests it's not worth making this change (see above). Whether the current Ghyston benchmarks might make use of more predication will become more obvious as the code is updated to add just ADDIF and SUBIF above.
 
 
 
