@@ -23,11 +23,11 @@ NB not all combinations of all features have been run through the process, but t
 + [Benchmarking](#benchmarking)
 + [Comparing Two and Three Stage Pipe Performance](#comparing-two-and-three-stage-pipe-performance)
 + [Instruction Evaluations](#instruction-evaluations)
-  - [ZLOOP](zloop---zero-overhead-loop)
-  - [DJNZ](#djnz---decrement-register-and-jump-if-non-zero)/[Z](#djz---decrement-register-and-jump-if-zero)/[MI](#djmi---decrement-register-and-jump-if-minus)/[PL](#djpl---decrement-register-and-jump-if-plus)
-  - [MUL - Hardware Multiplication](#mul---multiply)
-  - [NEG - 2's complement instruction](#neg---negate---2s-complement-inversion)
-  - [ABS - absolute value](#ABS-Absolute-Value)
+  - [ZLOOP](zloop)
+  - [DJNZ/Z/MI/PL](DJNZ/Z/MI/PL)
+  - [MUL - Hardware Multiplication](#mul---Hardware-Multiplication)
+  - [NEG - 2s complement](#neg---negate---2s-complement)
+  - [ABS - absolute value](#ABS---Absolute-Value)
   - [Full Range Barrel Shifting](#full-range-barrel-shifting)
 + [Conclusion and Further Work](#conclusion-and-further-work)
 
@@ -76,7 +76,7 @@ All optional instructions in the evaluations below are compared for both pipelin
 
 ### Instruction Evaluations
 
-#### [ZLOOP](https://github.com/revaldinho/ghyston/wiki#zloop---zero-overhead-loop)
+#### ZLOOP
 
 ![ZLoopEval](ZLoopEval.png)
 
@@ -84,7 +84,7 @@ ZLOOP appears to be a very effective addition to the instruction set. There is s
 
 The cost of adding ZLOOP is in the additional 32b loop start and end address registers and some comparison and PC muxing logic.
 
-#### [DJNZ](https://github.com/revaldinho/ghyston/wiki#djnz---decrement-register-and-jump-if-non-zero)/[Z](https://github.com/revaldinho/ghyston/wiki#djz---decrement-register-and-jump-if-zero)/[MI](https://github.com/revaldinho/ghyston/wiki#djmi---decrement-register-and-jump-if-minus)/[PL](https://github.com/revaldinho/ghyston/wiki#djpl---decrement-register-and-jump-if-plus)
+#### DJNZ/Z/MI/PL
 
 ![DJXXEval](DJXXEval.png)
 
@@ -100,7 +100,7 @@ The DJXX instructions work well together with the ZLOOP, so if we consider the t
 
 Again, the cycle efficiency improvements are impressive - 19-23% for specific benchmarks in both pipe configurations. However, the overall MHz number has tumbled a little further again in the 2 pipe-stage case, and although the numbers are positive for all cases now they are not as good as they were for ZLOOP alone. The case for including DJXX is not compelling, unless the RTL can be tweaked to improve timing and that is certainly a possibility. Perhaps sticking with just one of the DJNZ/Z and DJMI/PL pair will make that easier.
 
-#### [MUL - Hardware Multiplication](https://github.com/revaldinho/ghyston/wiki#mul---multiply)
+#### MUL - Hardware Multiplication
 
 ![MulEval](MulEval.png)
 
@@ -108,7 +108,7 @@ The Spartan FPGA provides dedicated DSP slices, the DSP48, which implements an 1
 
 We should expect the pi-spigot program is get a boost from this instruction as it is heavily dependent on multiplication operations (although not quite to the same extent as it is on integer division operations). Again, as with the DJXX instructions there was a broad hint to this effect in the [looping evaluation](https://github.com/revaldinho/ghyston/wiki/Looping-and-Loop-Control-in-Ghyston). There is a big speed up in the Pi benchmark, and more so for the 2 pipe-stage configuration. However, this improvement of 13% at best doesn't offset the loss of MHz for the pi-spigot. Worse still, the programs which aren't heavily reliant on multiplications at all only see the loss of MHz with no mitigation.
 
-#### [NEG - 2's complement instruction](https://github.com/revaldinho/ghyston/wiki#neg---negate---2s-complement-inversion)
+#### NEG - 2s complement
 
 ![NegEval](NegEval.png)
 

@@ -1,0 +1,160 @@
+# Predicting Predication Performance
+
+### Contents
+
++ [Background](#background)
++ [Division Routine Code](#division-routine-code)
++ [Multiplication routine](#multiplication-routine)
++ [The Pi Spigot Benchmark](#the-pi-spigot-benchmark)
++ [Cost of Implementation](#cost-of-implementation)
++ [Next Steps](#next-steps)
++ [Further Changes](#further-changes)
+
+### Background
+
+One area where the OPC machines can be more efficient than Ghyston is in their use of predicated execution of instructions.
+
+Nearly all of the OPC instructions can specify a condition code field, so that the instruction is only executed if that condition is true. e.g.
+
+```
+nc.add r1, r2  ; Add r1 to r2 only if the carry flag from the previous operation is clear
+```
+
+In the OPC machines, prediction was used partly to make branch and jump instructions work in the same way as the logic instructions (a branch is just a addition or subtraction with the PC as the destination register), and partly to improve efficiency of the state machine operation. In OPC6 for example, the usual instruction sequence is 3 cycles long: FETCH-EAD-EXEC. When using predication, the condition code can be evaluated in the FETCH stage, so that any failed instructions can be rejected immediated and a new FETCH is done without having to go through the rest of the state machine to process the instruction.
+
+In Ghyston's core instruction set there are no predicated operations and skipping past instructions is done in the traditional way using conditional branch operations. The downside of this approach in a pipelined processor is that any pipe stages behind a taken branch instruction need to be invalidated, and a fresh instruction fetched at the start of the pipeline. The depth of the pipeline determines how long it takes for that new instruction to reach the execution stage - the instruction latency. Ghyston has two configuration options for the pipeline depth providing a latency of either 2 or 3 cycles.
+
+Adding predicated instructions to a pipelined machine can avoid the need for some short branches, which avoids the need to flush and refill the pipeline and save execution cycles. Working through the benchmarks, there are some clear examples where Ghyston could be made more efficient by adopting just a handful of predicated instructions.
+
+For the purposes of this experiment we'll consider adding just two instructions
+
+```
+ADDIF COND Ra, Rb|Imm10
+SUBIF COND Ra, Rb|Imm10
+```
+
+There is a bank of instructions free in the encoding table currently, so slotting these new op codes in is easy. 
+
+To fit with the existing instructions the ADDIF and SUBIF instructions become two operand instructions with the original Rdest register field being turned over to the conditional field (as it is for the existing branching operations). The first of the source operand fields then does double duty specifying a register to be used as both source and destination.
+
+Operation is straightforward. The addition or subtraction is always executed, but the result and flags are only updated if the condition is satisfied on starting the instruction. If not, then the destination register and flags are left undisturbed, as if the instruction had been skipped. Executing the instruction takes only one cycle when the pipeline is full, and leaves no bubbles (invalid instructions) in its wake.
+
+Using these instructions we can look at the Pi spigot benchmark. This program's execution time is dominated by integer multiplication and division operations. Improving the execution efficiency of just these two routines could have a signficant effect on the time taken to run the whole benchmark, and particularly for the deeper 3 pipe-stage machine. 
+
+### Division Routine Code
+
+In the unsigned integer division routine there is a block of 4 instructions which check if subtracting the divisor from the dividend is greater than or equal to zero. If it is, then the result of the subtraction is kept and the value of the quotient is increased. This block of instructions is executed 32 times on each call to the division routine.
+
+```
+     cmp r2, r3
+     bra mi next
+     sub r2, r2, r3
+     add r1, r1, r3
+next:
+```
+
+If we implement the subif and addif instructions, then the code block can be reduced to three instructions as follows.
+
+```
+     cmp r2, r3
+     subif mi r2, r3
+     addif mi r1, r3
+```
+
+In the new implementation, there are no branches and so no invalid pipeline stages. The code always takes 3 cycles to execute no matter the result of the initial comparison. The table below compares this with the time taken for branch taken, or not taken in the original code for both two and three pipe stage Ghyston configurations.
+
+![DivisionCodeCost](DivisionCodeCost.png)
+
+### Multiplication routine
+
+In the multiplication routine there is another branch which could be replaced by predicated code. This is the original code (below) acting on the carry output of a shift operation and deciding whether or not to add the value of the multiplier into the product register.
+
+```
+     bra nc next
+     add   r1, r1, r2 
+next:
+```
+
+Unlike the division algorithm, the inner loop of the multiplication doesn't iterate a fixed number of times for every call - the code bails out once the shifted multiplier has reached zero. 
+
+In this case we can replaced the two instructions here with a single predicated addition:
+
+```
+     addif nc r1, r2
+```
+
+The new code executes in a single cycle in both 2 and 3 pipe stage configurations, no matter the value of the carry. The table below compares this with the cost of the original code.
+
+![MultCodeCost](MultCodeCost.png)
+
+### The Pi Spigot Benchmark
+
+The Pi spigot code is dominated by integer divisions and multiplications, so we should expect a significant improvement in cycle count by just making the changes above to these two routines and ignoring the rest of the code. 
+
+Looking at the existing simulation traces we can see exactly how many times these code blocks were executed and determine in each case whether the branch instruction was taken or not. The table below summarises this data and, by replacing the original code block statistics with the cycles using the predicated instructions, shows what the new cycle counts would be if these were implemented.
+
+![MulDivCycles](MulDivCycles.png)
+
+The table shows some interesting trends regarding predication.
+
+Firstly cycles counts have gone down - the code performance is better. This is especially true for the multiplier case where the small code block improved by 50-60% depending on the pipe depth. 
+
+Secondly, executed instruction counts have gone down for the multiplication routine but up for the division routine. In the multiplier two instructions were replaced with one. In the divider routine 4 instructions were replaced with three. However, when the branch instruction was being used only two of those 4 instructions were actually executed when a branch was taken, and the cycle count was partly made up of bubbles in the pipeline following the branch. Using predication all 3 of the new instructions are executed each time through the loop.
+
+Finally, the combination of the two factos above means that the cycles-per-instruction statistic has improved. With all branches eliminated in these two code segments, the CPI is exactly 1.0.
+
+These are all impressive speedups for both small code segments taken alone, but particularly for the multiply code.  More importantly though is how the improvements affect the multiply and divide operations as a whole, and more important again is how this improves the cycle count for the complete benchmark.
+
+Again, we can calculate the result here by combining the data above with the original cycle counts and this is shown in the table below.
+
+![PiPredication](PiPredication.png)
+
+Overall, this is a good improvement particularly for the three pipe stage case. There may be other places in the code where branches skipping a cycle or two could be replaced with predication, but just making these keyhold optimization changes in the multiply and divide routines yields nearly 8% improved cycle counts for for the 3 pipe stage case and 2.5% for the 2 pipe stage configuration. In both cases the optimisation has saved a couple of instruction words as far as code size is concerned.
+
+### Cost of Implementation
+
+For the Pi example, the performance improvement of adding ADDIF and SUBIF is easy to calculate. Predicting the cost of the instructions is a little more difficult. We're less concerned with additional FPGA LUTs, which will be few anyway, and more with any impact on the maximum operating frequency of the machine.
+
+As noted earlier, there is a bank of instructions free in the encoding table currently, so slotting these new op codes in is easy. There is a little more logic in the decoding phase, unpacking the instruction word into the correct pipeline fields to accommodate the slightly different use these instructions make of the usual source and destination register fields. In the three pipe configuration this logic shouldn't impact the maximum frequency at all - there is plenty of timing slack in this stage compared with the execution/bypass/memory critical path. In the two pipe machine this will add more logic into the merged instruction fetch/decoding step which has less timing slack, and also might interfere with the register bypass logic in the main critical path. We could expect a slight loss of MHz here.
+
+At the back end of the machine (instruction execution) there shouldn't be any significant impact on timing for predicated instructions. All ALU operations will be carried out as usual and in parallel a decision is taken whether or not to write the result back to the register file based on the conditional expression and the value of the condition code register written in the previous cycle. This puts a little additional logic on the write-enable for the register file, but this signal should still be stable before the ALU result is ready to write.
+
+### Conclusion
+
+Some limited predication looks promising for Ghyston based on the predictions here.
+
+In both 2- and 3- pipe depth configurations there are cycle savings to be made in program execution. 
+
+The cost in terms of additional FPGA LUTs should be small and hasn't been examined in detail.  
+
+Overall we should expect no real change in operating frequency for the 3 pipe machine, and that makes these predicated instructions very attractive  because the deeper pipe benefits most from squashing any bubbles after branch instructions. 
+
+In the 2 pipe machines there may be a small loss of MHz, and that's more critical since the slowdown for short branches in this configuration is just a single cycle: a 2.5% slowdown would swallow up the entire cycles benefit in the benchmark examined here. However, there may be other places in the code for this, and other benchmarks, where some use of predication would improve cycle efficiency and provide a little more leeway for synthesis.
+
+It's definitely worth investigating predication in some more detail over the full benchmark suite.
+
+### Next Steps
+
+- add just ADDIF and SUBIF (and MOVIF ?) to the instruction set 
+- update the full benchmark suite to use these
+- resynthesize and evaluate
+  - new MHZ with the added instructions for both pipe configurations
+  - new cycle counts
+- revisit this and the Synthesis-Trials document
+
+### Further Changes
+
+Looking at the instruction encodings, it would be possible to make all Format E operations (any opcodes with bit 31 set) become predicated, three operand instructions. The encoding change would effectively lose one bit from the immediate field, reducing the maximum size of short immediates from 10 bits to 9 bits. That doesn't seem like a major loss. It's not clear that predication is useful for all these instructions, but it's important to retain some uniformity in instruction decoding to keep the decoding hardware regular and efficient, so making all or none of them predicated is the practical choice. There is some data on use of predication from the OPC machines which could be used to decide what to do here. Whether the current Ghyston benchmarks could make use of more predication will also become more obvious as the code is updated to add just ADDIF and SUBIF above.
+
+
+
+
+
+
+
+
+
+
+
+
+
