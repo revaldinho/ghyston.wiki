@@ -116,6 +116,34 @@ Just for reference then, the code blocks below shows statistics pulled from runn
 #### Static Code Analysis
 
 ```
+Static Instruction Usage from ./pi-spigot-rev.lst
+
+All Instructions
+
+           mov         44 : ************************************************************
+           jsr         16 : ************************
+           add         13 : *******************
+           cmp         11 : *****************
+   mov[dst=pc]          8 : ************
+           adc          8 : ************
+           dec          6 : *********
+   add[dst=pc]          5 : ********
+           sto          4 : ******
+   inc[dst=pc]          4 : ******
+           sub          4 : ******
+   dec[dst=pc]          3 : *****
+            ld          3 : *****
+           inc          3 : *****
+          ffff          2 : ***
+           lsr          2 : ***
+          ffad          1 : **
+          halt          1 : **
+            in          1 : **
+           asr          1 : **
+           and          1 : **
+           out          1 : **
+          word          1 : **
+
 Instructions using predication
 
    inc[dst=pc]          4 : ******
@@ -128,9 +156,11 @@ Instructions using predication
    mov[dst=pc]          1 : **
 
 Predicate usage
-            nz         11 : ************************************************
-             c         10 : **************************************
+
+            nz         11 : ***********************************************
+             c         10 : ******************************************
              z          2 : ************
+
 
 Instruction Summary by Type
 
@@ -149,6 +179,32 @@ This data shows that predication was used for just 23 of the 143 instructions in
 Dynamic code analysis of the simulation trace shows how often these instructions were actually executed at runtime.
 
 ```
+
+Dynamic Instruction Usage from ./pi-spigot-rev.trace.gz
+
+All Instructions
+
+           adc      27648 : ***********************************************************
+           add      23034 : ***************************************************
+           cmp      13892 : **********************************
+           sub      13824 : *********************************
+           mov       9494 : **********************
+   add[dst=pc]       3488 : *********
+           inc       3459 : *********
+           lsr       2893 : *******
+           dec       2617 : *******
+   mov[dst=pc]       2557 : ******
+   dec[dst=pc]       2137 : *****
+           jsr       1731 : *****
+           sto        906 : ***
+   inc[dst=pc]        890 : ***
+            ld        851 : **
+            in         22 : *
+           asr         22 : *
+           and         22 : *
+           out         22 : *
+          halt          1 : *
+
 Instructions using predication
 
            sub      13824 : *********************************
@@ -161,9 +217,11 @@ Instructions using predication
    mov[dst=pc]          3 : *
 
 Predicate usage
-             c      30541 : *****************************************
+
+             c      30541 : **********************************************************
             nz       5667 : ************
              z        861 : **
+
 
 Instruction Summary by Type
 
@@ -175,9 +233,9 @@ Jumps                     :       6045
 Short Branches            :       3027
 ```
 
-Although only 23 predicated instructions were used, they made up 33.8% of the total executed instruction count. Furthermore although just 3 of those instructions were non-branch/jump operations and in fact these instructions were the ones in the inner loop of the multiply and divide operations discussed here.These three make up 28K of the 37K predicated instructions which were executed  - i.e. around 75%. 
+Although only 23 predicated instructions were used, they make up 33.8% of the total executed instruction count. Furthermore although just 3 of those instructions were non-branch/jump operations -  these instructions were the ones in the inner loop of the multiply and divide operations discussed here - they make up 28K of the 37K predicated instructions, and over 25% of the total instruction count. 
 
-Based on these statistics, it's likely that there's not much additional optimisation which could be done in the Ghyston case once ADDIF and SUBIF were implemented and used in the integer arithmetic routines as far as the Pi program is concerned.
+Based on these statistics, it's unlikely that there are many more opportunities to use these simple predicated instructions in the Pi program for Ghyston. Once ADDIF and SUBIF are implemented and used in the integer arithmetic routines then that all of the benefit would be achieved. 
 
 ### Cost of Implementation
 
