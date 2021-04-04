@@ -20,20 +20,18 @@ Nearly all of the OPC instructions can specify a condition code field, so that t
 nc.add r1, r2  ; Add r1 to r2 only if the carry flag from the previous operation is clear
 ```
 
-In the OPC machines, prediction was used partly to make branch and jump instructions work in the same way as the logic instructions (a branch is just a addition or subtraction with the PC as the destination register), and partly to improve efficiency of the state machine operation. In OPC6 for example, the usual instruction sequence is 3 cycles long: FETCH-EAD-EXEC. When using predication, the condition code can be evaluated in the FETCH stage, so that any failed instructions can be rejected immediated and a new FETCH is done without having to go through the rest of the state machine to process the instruction.
+In the OPC machines, prediction was used partly just to make branch and jump instructions work in the same way as the logic instructions, where a branch is just an addition or subtraction with the PC as the destination register. Instruction set regularity was important to keep the source code short, to meet the one page of code constraint. Predication was also able to improve the efficiency of the state machine sequenced processor's execution of instructions. In OPC6 for example, the usual instruction sequence is 3 cycles long: FETCH-EAD-EXEC. When using predication, the condition code can be evaluated in the FETCH stage, so that any failed instructions can be rejected immediately and a new FETCH done without having to go through the rest of the state machine to process the instruction.
 
-In Ghyston's core instruction set there are no predicated operations and skipping past instructions is done in the traditional way using conditional branch operations. The downside of this approach in a pipelined processor is that any pipe stages behind a taken branch instruction need to be invalidated, and a fresh instruction fetched at the start of the pipeline. The depth of the pipeline determines how long it takes for that new instruction to reach the execution stage - the instruction latency. Ghyston has two configuration options for the pipeline depth providing a latency of either 2 or 3 cycles.
+In Ghyston's core instruction set there are no predicated operations and skipping past instructions is done in the traditional way using conditional branch operations. The downside of this approach in a pipelined processor is that any pipe stages behind a taken branch instruction need to be invalidated, and a fresh instruction fetched at the start of the pipeline. Effectively the pipeline needs to be flushed and refilled from the start. The depth of the pipeline determines how long it takes for the new instructions to reach the execution stage: the instruction latency. Ghyston has two configuration options for the pipeline depth providing a latency of either 2 or 3 cycles.
 
-Adding predicated instructions to a pipelined machine can avoid the need for some short branches, which avoids the need to flush and refill the pipeline and save execution cycles. Working through the benchmarks, there are some clear examples where Ghyston could be made more efficient by adopting just a handful of predicated instructions.
+Adding predicated instructions to a pipelined machine can avoid the need for some short branches, which avoids the need to flush and refill the pipeline and save execution cycles. Reading through the benchmark code, there are some clear examples where Ghyston could be made more efficient by adopting just a handful of predicated instructions.
 
-For the purposes of this experiment we'll consider adding just two instructions
+For the purposes of this experiment we'll consider adding just two instructions to the machine (below) and how they would affect the spigot program for calculating digits of Pi.
 
 ```
 ADDIF COND Ra, Rb|Imm10
 SUBIF COND Ra, Rb|Imm10
 ```
-
-There is a bank of instructions free in the encoding table currently, so slotting these new op codes in is easy. 
 
 To fit with the existing instructions the ADDIF and SUBIF instructions become two operand instructions with the original Rdest register field being turned over to the conditional field (as it is for the existing branching operations). The first of the source operand fields then does double duty specifying a register to be used as both source and destination.
 
@@ -57,8 +55,8 @@ If we implement the subif and addif instructions, then the code block can be red
 
 ```
      cmp r2, r3
-     subif mi r2, r3
-     addif mi r1, r3
+     subif pl r2, r3
+     addif pl r1, r3
 ```
 
 In the new implementation, there are no branches and so no invalid pipeline stages. The code always takes 3 cycles to execute no matter the result of the initial comparison. The table below compares this with the time taken for branch taken, or not taken in the original code for both two and three pipe stage Ghyston configurations.
@@ -67,7 +65,7 @@ In the new implementation, there are no branches and so no invalid pipeline stag
 
 ### Multiplication routine
 
-In the multiplication routine there is another branch which could be replaced by predicated code. This is the original code (below) acting on the carry output of a shift operation and deciding whether or not to add the value of the multiplier into the product register.
+In the multiplication routine there is another branch which could be replaced by predicated code in the inner loop. Unlike the division algorithm, the inner loop of the multiplication doesn't iterate a fixed number of times for every call - the code bails out once the shifted multiplier has reached zero. This is the original code (below) acting on the carry output of a shift operation and deciding whether or not to add the value of the multiplier into the product register.
 
 ```
      bra nc next
@@ -75,12 +73,10 @@ In the multiplication routine there is another branch which could be replaced by
 next:
 ```
 
-Unlike the division algorithm, the inner loop of the multiplication doesn't iterate a fixed number of times for every call - the code bails out once the shifted multiplier has reached zero. 
-
-In this case we can replaced the two instructions here with a single predicated addition:
+In this case we can replace the two instructions with just a single predicated addition:
 
 ```
-     addif nc r1, r2
+     addif cs r1, r2
 ```
 
 The new code executes in a single cycle in both 2 and 3 pipe stage configurations, no matter the value of the carry. The table below compares this with the cost of the original code.
@@ -89,9 +85,7 @@ The new code executes in a single cycle in both 2 and 3 pipe stage configuration
 
 ### The Pi Spigot Benchmark
 
-The Pi spigot code is dominated by integer divisions and multiplications, so we should expect a significant improvement in cycle count by just making the changes above to these two routines and ignoring the rest of the code. 
-
-Looking at the existing simulation traces we can see exactly how many times these code blocks were executed and determine in each case whether the branch instruction was taken or not. The table below summarises this data and, by replacing the original code block statistics with the cycles using the predicated instructions, shows what the new cycle counts would be if these were implemented.
+Looking at the existing simulation traces we can see exactly how many times these code blocks were executed and determine in each case whether the branch instruction was taken or not. The table below summarises this data and, by replacing the original code block statistics with the cycles using the predicated instructionsabove, we can see what the new cycle counts would be if ADDIF and SUBIF were implemented.
 
 ![MulDivCycles](MulDivCycles.png)
 
@@ -99,23 +93,25 @@ The table shows some interesting trends regarding predication.
 
 Firstly cycles counts have gone down - the code performance is better. This is especially true for the multiplier case where the small code block improved by 50-60% depending on the pipe depth. 
 
-Secondly, executed instruction counts have gone down for the multiplication routine but up for the division routine. In the multiplier two instructions were replaced with one. In the divider routine 4 instructions were replaced with three. However, when the branch instruction was being used only two of those 4 instructions were actually executed when a branch was taken, and the cycle count was partly made up of bubbles in the pipeline following the branch. Using predication all 3 of the new instructions are executed each time through the loop.
+Secondly, executed instruction counts have gone down for the multiplication routine but up for the division routine. In the multiplier two instructions were replaced with one. In the divider routine 4 instructions were replaced with three. However, when the original branch instruction was being used only two of those 4 instructions were actually executed when a branch was taken, and the larger cycle count was partly made up of bubbles in the pipeline following the branch. Using predication all 3 of the new instructions are executed each time through the loop.
 
-Finally, the combination of the two factos above means that the cycles-per-instruction statistic has improved. With all branches eliminated in these two code segments, the CPI is exactly 1.0.
+Finally, the combination of the two factors above means that the cycles-per-instruction statistic has improved. With all branches eliminated in these two very small code segments, the CPI is exactly 1.0.
 
-These are all impressive speedups for both small code segments taken alone, but particularly for the multiply code.  More importantly though is how the improvements affect the multiply and divide operations as a whole, and more important again is how this improves the cycle count for the complete benchmark.
+These are all impressive speedups for both small code segments taken in isolation. More important though is how the improvements affect the multiply and divide operations as a whole, and more important again is how this improves the cycle count for the complete benchmark.
 
 Again, we can calculate the result here by combining the data above with the original cycle counts and this is shown in the table below.
 
 ![PiPredication](PiPredication.png)
 
-Overall, this is a good improvement particularly for the three pipe stage case. There may be other places in the code where branches skipping a cycle or two could be replaced with predication, but just making these keyhold optimization changes in the multiply and divide routines yields nearly 8% improved cycle counts for for the 3 pipe stage case and 2.5% for the 2 pipe stage configuration. In both cases the optimisation has saved a couple of instruction words as far as code size is concerned.
+Overall, this is a good improvement particularly for the three pipe stage case. CPI numbers have gone down, cycles have gone down and we have even save a couple of instructions from program code size.
+
+There may be other places in the code where branches skipping a cycle or two could be replaced with predication, but just making these keyhole optimization changes in the multiply and divide routines yields nearly 8% improved cycle counts for for the 3 pipe stage case and 2.5% for the 2 pipe stage configuration.
 
 ### Cost of Implementation
 
-For the Pi example, the performance improvement of adding ADDIF and SUBIF is easy to calculate. Predicting the cost of the instructions is a little more difficult. We're less concerned with additional FPGA LUTs, which will be few anyway, and more with any impact on the maximum operating frequency of the machine.
+For the Pi example, the performance improvement of adding ADDIF and SUBIF was easy to calculate. Predicting the cost of the instructions is a little more difficult. We're less concerned with the physical cost of additional FPGA LUTs, which will be few anyway, and more with any negative impact on the maximum operating frequency of the machine.
 
-As noted earlier, there is a bank of instructions free in the encoding table currently, so slotting these new op codes in is easy. There is a little more logic in the decoding phase, unpacking the instruction word into the correct pipeline fields to accommodate the slightly different use these instructions make of the usual source and destination register fields. In the three pipe configuration this logic shouldn't impact the maximum frequency at all - there is plenty of timing slack in this stage compared with the execution/bypass/memory critical path. In the two pipe machine this will add more logic into the merged instruction fetch/decoding step which has less timing slack, and also might interfere with the register bypass logic in the main critical path. We could expect a slight loss of MHz here.
+There is a bank of instructions free in the encoding table currently, so slotting these new op codes in is easy enough. The new instructions will incur a little more logic in the decoding phase, unpacking the instruction word into the correct pipeline fields to accommodate the slightly different use these instructions make of the usual source and destination register fields. In the three pipe configuration this logic shouldn't impact the maximum frequency at all - there is plenty of timing slack in this stage compared with the execution/bypass/memory critical path. In the two pipe machine this will add more logic into the merged instruction fetch/decoding step which has less timing slack, and also might interfere with the register bypass logic in the main critical path. We should expect a slight loss of MHz here.
 
 At the back end of the machine (instruction execution) there shouldn't be any significant impact on timing for predicated instructions. All ALU operations will be carried out as usual and in parallel a decision is taken whether or not to write the result back to the register file based on the conditional expression and the value of the condition code register written in the previous cycle. This puts a little additional logic on the write-enable for the register file, but this signal should still be stable before the ALU result is ready to write.
 
@@ -140,7 +136,6 @@ It's definitely worth investigating predication in some more detail over the ful
 - resynthesize and evaluate
   - new MHZ with the added instructions for both pipe configurations
   - new cycle counts
-- revisit this and the Synthesis-Trials document
 
 ### Further Changes
 
