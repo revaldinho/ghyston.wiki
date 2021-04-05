@@ -1,3 +1,5 @@
+
+
 # Predicting Predication Performance
 
 ### Contents
@@ -99,7 +101,7 @@ Firstly cycles counts have gone down - the code performance is better. This is e
 
 Secondly, executed instruction counts have gone down for the multiplication routine but up for the division routine. In the multiplier two instructions were replaced with one. In the divider routine 4 instructions were replaced with three. However, when the original branch instruction was being used only two of those 4 instructions were actually executed when a branch was taken, and the larger cycle count was partly made up of bubbles in the pipeline following the branch. Using predication all 3 of the new instructions are executed each time through the loop.
 
-Finally, the combination of the two factors above means that the cycles-per-instruction statistic has improved. With all branches eliminated in these two very small code segments, the CPI is exactly 1.0.
+Finally, the combination of the two factors above means that the cycles-per-instruction statistic appears to have improved. With all branches eliminated in these two very small code segments, the CPI is exactly 1.0. Actually, this is a little misleading because it includes execution of the instruction even when the result is discarded. Perhaps it would be more accurate to record the CPI in this case as 2.3 for the multiplication case and 2.4 for the division case, bearing in mind the ratio of branches taken (result discarded) and branches not taken (result retained). Even so , there is a clear reduction in cycles taken if not instructions executed no matter the CPI count for this small section.
 
 These are all impressive speedups for both small code segments taken in isolation. More important though is how the improvements affect the multiply and divide operations as a whole, and more important again is how this improves the cycle count for the complete benchmark.
 
