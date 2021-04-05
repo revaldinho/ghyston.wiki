@@ -13,8 +13,7 @@
   - [Dynamic Code Analysis](#dynamic-code-analysis)
 + [Cost of Implementation](#cost-of-implementation)
 + [Conclusion](#conclusion)
-+ [Next Steps](#next-steps)
-+ [Further Changes](#further-changes)
++ [Update](#update)
 
 ### Background
 
@@ -261,19 +260,17 @@ In the 2 pipe machines there may be a small loss of MHz, and that's more critica
 
 It's definitely worth investigating predication in some more detail over the full benchmark suite.
 
-### Next Steps
+### Update
 
-- add just ADDIF and SUBIF (and MOVIF ?) to the instruction set 
-- update the full benchmark suite to use these
-- resynthesize and evaluate
-  - new MHZ with the added instructions for both pipe configurations
-  - new cycle counts
+The ADDIF and SUBIF instructions have now been implemented in an experimental branch of the repository and synthesis and performance has been evaluated. More detail is provided in the separate [Synthesis Trials](https://github.com/revaldinho/ghyston/wiki/Synthesis-Trials) document, but overall the predictions here have been validated with the caveat that the actual MHz loss for the 2-pipe stage machine was a little larger than anticipated. The instructions are a clear win for the 3 pipe stage configuration, but diminish the overall performance of the 2 stage one.
 
-### Further Changes
+![PredEval](PredEval.png)
 
-Looking at the instruction encodings, it would be possible to make all Format E operations (any opcodes with bit 31 set) become predicated, three operand instructions. The encoding change would effectively lose one bit from the immediate field, reducing the maximum size of short immediates from 10 bits to 9 bits. That doesn't seem like a major loss. It's not clear that predication is useful for all these instructions, but it's important to retain some uniformity in instruction decoding to keep the decoding hardware regular and efficient, so making all or none of them predicated is the practical choice. 
 
-The data from the OPC6 code suggests it's not worth making this change (see above). Whether the current Ghyston benchmarks might make use of more predication will become more obvious as the code is updated to add just ADDIF and SUBIF above.
+
+
+
+
 
 
 

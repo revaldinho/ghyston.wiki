@@ -26,7 +26,7 @@ As with OPC6, the OPC7 CPU can overlap fetch and execute phases. This means that
 
 For this comparison just three benchmarks were used which happened to be readily available for all three machines:
 
-1. bigsieve - sieve of Erastosthemes implementation, packing the markers 32 to a word and so making good use of the various bit setting/clearing and testing functions, ported from the OPC7 version
+1. bigsieve - sieve of Erastosthemes implementation, packing the markers 32 to a word and so making good use of the various bit setting/clearing and testing functions
 2. nqueens - the NQUEENS problem, ported originally from BASIC in the [Rosetta Code project](https://rosettacode.org/wiki/N-queens_problem)
 3. pi-spigot-rev - a spigot algorithm computing digits of Pi which has been used to evaluate and test almost all of the OPC CPUs. Originally this was ported from a 6502 implementation, but later was rewritten from scratch to improve the use of predication but also to handle overflow conditions and enable calculation of much longer streams of digits than the original. 
 

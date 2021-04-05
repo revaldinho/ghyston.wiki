@@ -18,17 +18,19 @@ NB not all combinations of all features have been run through the process, but t
 
 ### Contents
 
++ [Contents](#contents)
 + [Synthesis and Place and Route](#synthesis-and-place-and-route)
   - [Notes](#notes)
 + [Benchmarking](#benchmarking)
 + [Comparing Two and Three Stage Pipe Performance](#comparing-two-and-three-stage-pipe-performance)
 + [Instruction Evaluations](#instruction-evaluations)
-  - [ZLOOP](zloop)
-  - [DJNZ/Z/MI/PL](DJNZ/Z/MI/PL)
-  - [MUL - Hardware Multiplication](#mul---Hardware-Multiplication)
-  - [NEG - 2s complement](#neg---negate---2s-complement)
-  - [ABS - absolute value](#ABS---Absolute-Value)
+  - [ZLOOP](#zloop)
+  - [DJNZ/Z/MI/PL](#djnz-z-mi-pl)
+  - [MUL - Hardware Multiplication](#mul---hardware-multiplication)
+  - [NEG - 2s complement](#neg---2s-complement)
+  - [ABS - Absolute Value](#abs---absolute-value)
   - [Full Range Barrel Shifting](#full-range-barrel-shifting)
+  - [Predicated Instructions](#predicated-instructions)
 + [Conclusion and Further Work](#conclusion-and-further-work)
 
 ### Synthesis and Place and Route
@@ -92,19 +94,19 @@ These instructions have all been considered together for this evaluation, althou
 
 Including the DJ instructions has more of a hit on MHZ than the ZLOOP instruction, so these are definitely not free. However, they are more generally useful (and usable) than the zero-overhead loop instruction - there are no restrictions on nesting for example - and they make for a small code saving in tight loops.
 
-In the evaluation of cycle efficiency (described in the [Loops and Looping Control](https://github.com/revaldinho/ghyston/wiki/Looping-and-Loop-Control-in-Ghyston) document) the DJXX instructions offered impressive performance gains in the Pi spigot on the 3 state pipeline. After running all the benchmarks now and in both pipe configurations, there is a clear benefit in having the instructions for specific benchmarks, but overall there is actually a slight loss in performance for the two stage pipe version.
+In the evaluation of cycle efficiency (described in the [Loops and Looping Control](https://github.com/revaldinho/ghyston/wiki/Looping-and-Loop-Control-in-Ghyston) document) the DJXX instructions offered impressive performance gains in the Pi spigot on the 3 state pipeline. After running all the benchmarks now and in both pipe configurations, there is a clear benefit in having the instructions for specific benchmarks, but overall there is actually a slight loss in performance for both two and three stage pipe version.
 
 The DJXX instructions work well together with the ZLOOP, so if we consider the two as a single package and look at the results again we get this table instead.
 
 ![ZLoopDJEval](ZLoopDJEval.png)
 
-Again, the cycle efficiency improvements are impressive - 19-23% for specific benchmarks in both pipe configurations. However, the overall MHz number has tumbled a little further again in the 2 pipe-stage case, and although the numbers are positive for all cases now they are not as good as they were for ZLOOP alone. The case for including DJXX is not compelling, unless the RTL can be tweaked to improve timing and that is certainly a possibility. Perhaps sticking with just one of the DJNZ/Z and DJMI/PL pair will make that easier.
+Again, the cycle efficiency improvements are impressive - 19-23% for specific benchmarks in both pipe configurations. However, the overall MHz number has tumbled a little further again in the 2 pipe-stage case, and MHz speeds are not as good as they were for ZLOOP alone. The case for including DJXX is not compelling, unless the RTL can be tweaked to improve timing and that is certainly a possibility. Perhaps sticking with just one of the DJNZ/Z and DJMI/PL pair will make that easier.
 
 #### MUL - Hardware Multiplication
 
 ![MulEval](MulEval.png)
 
-The Spartan FPGA provides dedicated DSP slices, the DSP48, which implements an 18x18 integer multiplication in a single clock cycle.  If not used these slices are wasted, since they can't be used for generic logic. Targetting this for a single cycle multiply instruction then is good use of the resource. However, including the MUL instruction causes a major hit in the maximum frequency achievable. Top speed is reduced from 112MHz to under 90Mhz for both pipe configurations.
+The Spartan FPGA provides dedicated DSP slices, the DSP48, which implements an 18x18 integer multiplication in a single clock cycle.  If not used these slices are wasted, since they can't be used for generic logic. Targetting this for a single cycle multiply instruction then is good use of the resource. However, including the MUL instruction causes a major hit in the maximum frequency achievable. Top speed is reduced from 114MHz to under 90Mhz for both pipe configurations.
 
 We should expect the pi-spigot program is get a boost from this instruction as it is heavily dependent on multiplication operations (although not quite to the same extent as it is on integer division operations). Again, as with the DJXX instructions there was a broad hint to this effect in the [looping evaluation](https://github.com/revaldinho/ghyston/wiki/Looping-and-Loop-Control-in-Ghyston). There is a big speed up in the Pi benchmark, and more so for the 2 pipe-stage configuration. However, this improvement of 13% at best doesn't offset the loss of MHz for the pi-spigot. Worse still, the programs which aren't heavily reliant on multiplications at all only see the loss of MHz with no mitigation.
 
@@ -112,21 +114,19 @@ We should expect the pi-spigot program is get a boost from this instruction as i
 
 ![NegEval](NegEval.png)
 
-NEG is far from an essential instruction. In the benchmarks here it actually only gets used in the nqueens test where it can be used to save an instruction in a small section of code which computes the absolute value of a number. It's not a universally popular instruction - here's a quick unscientific poll of other CPUS:
+NEG is far from an essential instruction. In the benchmarks here it actually only gets used in the nqueens test where it can save an instruction in a small section of code computing the absolute value of a number. It's not a universally popular instruction - here's a quick unscientific poll of other CPUS:
 
 ![NotNeg](NotNeg.png)
 
 ARM has the both normal and reverse subtract operations which makes NEG 'free'. The Ferranti F100-L has the same reverse subtract operation too.
 
-In the analysis for Ghyston then, NEG doesn't cost much in the way of MHz for the three pipe stage configuration, provides a 1.6% speed up in the best case and no significant loss of performance overall. For the two stage pipeline, there's more of a MHz loss and that outweighs any benefit in the best case and costs over 4% of performance overall. 
+In the analysis for Ghyston then, NEG doesn't cost much in the way of MHz for the three pipe stage configuration, provides a 1.6% speed up in the best case and no loss of performance overall. For the two stage pipeline, there's more of a MHz loss and that outweighs any benefit in the best case and costs over 4% of performance over the whole benchmark suite. 
 
 #### ABS - Absolute Value
 
-![AbsEval](AbsEval.png)
-
 Related to the NEG operation is ABS - this instruction computes the 2's complement of a given register and, if the result is positive writes the new value back to the register file. 
 
-In the benchmark tests here, the only time NEG was used was in a small section of code computing an absolute value for a number. Statistic for the NEG instruction weren't compelling, see above, so perhaps simply implementing the absolute function as an instruction would be better.
+In the benchmark tests here, the only time NEG was used was in a small section of code computing an absolute value for a number. Statistics for the NEG instruction weren't compelling, see above, so perhaps simply implementing the absolute function as an instruction would be better.
 
 This is the original code.
 
@@ -152,13 +152,13 @@ The table below gives the cycle counts for the different sequences for positive 
 
 ![AbsComparison](AbsComparison.png)
 
- Implementing the NEG instruction actually only saved one instruction and one clock cycle when the a negative number was presented to the code. Even so, in the nqueens tests this improved cycle efficiency by up to 2%. Using a single ABS instruction reduces the code to just 2 instructions and two cycles in all cases, so we should expect to see much better cycle efficiency for this particular test. However the new instruction introduces some additional logic on the register file write enable logic, using value of the newly computed sign bit to determine whether or not to block the register write. This, and the related bypass path through the register file, is usually the critical timing path for the CPU, so to go with the improved cycles efficiency we might also see some MHz loss in operating frequency.
+ Implementing the NEG instruction actually only saved one instruction and one clock cycle when the a negative number was presented to the code. Even so, in the nqueens tests this improved cycle efficiency by up to 2%. Using a single ABS instruction reduces the code to just 2 instructions and two cycles in all cases, so we should expect to see much better cycle efficiency for this particular test. However the new instruction introduces some additional logic on the register file write enable logic, using the value of the newly computed sign bit to determine whether or not to block the register write. This, and the related bypass path through the register file, is usually the critical timing path for the CPU, so to go with the improved cycles efficiency we might also see some MHz loss in operating frequency.
 
 The next table shows the overall effect of these conflicting behaviours in practice.
 
 ![AbsEval](AbsEval.png)
 
-The improvement in cycle efficiency for the nqueens test is clear - 6.1 to 7.3% depending on the pipe-depth of the machine. However, the loss in MHz is clear too and more than outweighs the improved cycle counts for the nqueens benchmark. For the other benchmarks which don't use the instruction at all, there is no mitigation and the overall effect of the instruction is dominated by the loss in MHz.
+The improvement in cycle efficiency for the nqueens test is clear at 6-7%, depending on the pipe-depth of the machine. However, the loss in MHz is clear too and more than outweighs the improved cycle counts for the nqueens benchmark. For the other benchmarks which don't use the instruction at all, there is no mitigation and the overall effect of the instruction is dominated by the loss in MHz.
 
 #### Full Range Barrel Shifting
 
@@ -173,6 +173,16 @@ Finally, synthesis was done for a full 32 place barrel shifter and one restricte
 Loss in maximum frequency is significant here, particularly for the 2 pipe stage case. It's unlikely that any of the benchmarks in this particular basket would offset the MHz drop with improved cycle efficiency.
 
 Limiting shifts to 16 places isn't a major restriction - it's easy to use two instructions to get a 32 place shift - although it is inconvenient from a programming point of view, particularly for byte handling using the word-wide load/store operations. 
+
+#### Predicated Instructions
+
+Predicated instruction ADDIF and SUBIF were considered to speed up some of the integer maths benchmarks - see the separate document [Predicting Predication Performance](https://github.com/revaldinho/ghyston/wiki/Predicting-Predication-Performance)
+
+![PredEval](PredEval.png)
+
+Performance predictions were accurate for the pi-spigot program. Other programs using integer multiplication, division and square root functions benefitted too and in fact the factorial program was the largest beneficiary when using the two pipe machine.
+
+Cost predictions were also good for the three stage machine - there was no appreciable loss in MHz from implementing these instructions. The two stage machine did lose about 7% of operating speed. This more than outweighed the benefit for the best case benchmarks as well as for the whole 
 
 ### Conclusion and Further Work
 
@@ -193,5 +203,7 @@ The negate instruction isn't popular in other CPUs, and provide only a marginal 
 Implementing ABS was evaluated too, aiming to improve cycle and code efficiency further for the one benchmark where NEG was used to accelerate an absolute value computation. This instruction provided a significant boost for the one case in reducing cycle count by up to 7%, but also caused a loss of MHz which more than outweighed the saving. Like the MUL instruction, ABS can't justify its inclusion on any single benchmark here and over the whole set degrades performance significantly and particularly for the 2 pipe stage case.
 
 Considering the full barrel shifter, it seems that limiting the shift distance to the range 0-15 appears to be the best plan - it saves some small amount of hardware and doesn't impact maximum operating speed significantly. A full 32 place shifter would be more convenient, but the 5-8% loss of MHz just seems too high a price to pay. None of the benchmarks here would come close to recovering that kind of dent in the operating frequency.
+
+Finally on predication, there are two conclusions to draw. The two pipe machine doesn't benefit at all from the proposed ADDIF, SUBIF instructions because the loss in MHz by adding logic onto the critical timing path outweighs any improvement in cycle efficiency. The three pipe machine on the other had loses almost no MHz, since the new logic does not appear in any critical path, and gains the most by eliminating dead cycles in the deeper pipeline. 
 
 One last note: the original design goal for Ghyston was to hit a 100MHz operating frequency, building for the Spartan 6 XC6SLX9 -3ns FPGA. This goal has been exceeded with the 112MHz result for the core instruction set, and having beaten the target it would be good to keep that improved level of performance. However, relaxing back to the 100MHz goal, only the MUL instruction would fail to hit the required performance. From that point of view any or all of the other instructions could still be included. A final decision may been to be postponed until more of the non-CPU system logic and busses are implemented.
