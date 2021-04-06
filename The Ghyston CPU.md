@@ -108,7 +108,7 @@ The CPU can be built either with a 3 stage or a 2 stage pipeline.
 
 #### Three Stage Pipe Version
 
-![Ghyston3Pipe](/Volumes/home/richarde/Documents/Development/git/ghyston.wiki/Ghyston3Pipe.png)
+![Ghyston3Pipe](Ghyston3Pipe.png)
 
 The pipe organisation is as follows
 
@@ -122,7 +122,7 @@ Any results completed in stage 3 need to be bypassed through to the following in
 
 #### Two Stage Pipe Version
 
-![Ghyston2Pipe](/Volumes/home/richarde/Documents/Development/git/ghyston.wiki/Ghyston2Pipe.png)
+![Ghyston2Pipe](Ghyston2Pipe.png)
 
 The alternative two stage pipe organisation is as follows
 
@@ -139,13 +139,13 @@ Following every branch taken, all instructions already in the pipe need to be in
 
 All instructions are mapped to one of the following instruction formats.
 
-![GhystonInstrFormats](/Volumes/home/richarde/Documents/Development/git/ghyston.wiki/GhystonInstrFormats.png)
+![GhystonInstrFormats](GhystonInstrFormats.png)
 
 ### Instruction Set Summary
 
 The following table summaries the processor instruction set
 
-![GhystonInstructionSet](/Volumes/home/richarde/Documents/Development/git/ghyston.wiki/GhystonInstrSet.png)
+![GhystonInstructionSet](GhystonInstrSet.png)
 
 ### Instruction Descriptions
 
