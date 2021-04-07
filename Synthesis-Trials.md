@@ -11,6 +11,7 @@ Instructions under consideration are
 - ABS - absolute value 
 - Full 32 place shifting for the barrel shifter
   - Without this option the barrel shifter is limited to 0-15 places rather than 0-31 per instruction
+- Predicated Instructions: ADDIF and SUBIF
 
 In all cases, these instructions or variations are not essential to the CPU and can be replaced with combinations of simpler instructions. The synthesis trial is to help determine the cost of adding the instructions, both in MHz and FPGA slices.  Combining this data with benchmarking data will be used to evaluate the overall cost/benefit ratio.
 

@@ -25,7 +25,7 @@ Nearly all of the OPC instructions can specify a condition code field, so that t
 nc.add r1, r2  ; Add r1 to r2 only if the carry flag from the previous operation is clear
 ```
 
-In the OPC machines, prediction was used partly just to make branch and jump instructions work in the same way as the logic instructions, where a branch is just an addition or subtraction with the PC as the destination register. Instruction set regularity was important to keep the source code short, to meet the one page of code constraint. Predication was also able to improve the efficiency of the state machine sequenced processor's execution of instructions. In OPC6 for example, the usual instruction sequence is 3 cycles long: FETCH-EAD-EXEC. When using predication, the condition code can be evaluated in the FETCH stage, so that any failed instructions can be rejected immediately and a new FETCH done without having to go through the rest of the state machine to process the instruction.
+In the OPC machines, predication was used partly just to make branch and jump instructions work in the same way as the logic instructions, where a branch is just an addition or subtraction with the PC as the destination register. Instruction set regularity was important to keep the source code short, to meet the one page of code constraint. Predication was also able to improve the efficiency of the state machine sequenced processor's execution of instructions. In OPC6 for example, the usual instruction sequence is 3 cycles long: FETCH-EAD-EXEC. When using predication, the condition code can be evaluated in the FETCH stage, so that any failed instructions can be rejected immediately and a new FETCH done without having to go through the rest of the state machine to process the instruction.
 
 In Ghyston's core instruction set there are no predicated operations and skipping past instructions is done in the traditional way using conditional branch operations. The downside of this approach in a pipelined processor is that any pipe stages behind a taken branch instruction need to be invalidated, and a fresh instruction fetched at the start of the pipeline. Effectively the pipeline needs to be flushed and refilled from the start. The depth of the pipeline determines how long it takes for the new instructions to reach the execution stage: the instruction latency. Ghyston has two configuration options for the pipeline depth providing a latency of either 2 or 3 cycles.
 
@@ -108,11 +108,11 @@ Again, we can calculate the result here by combining the data above with the ori
 
 ![PiPredication](PiPredication.png)
 
-Overall, this is a good improvement particularly for the three pipe stage case. CPI numbers have gone down, cycles have gone down and we have even save a couple of instructions from program code size. Just making these keyhole optimization changes in the multiply and divide routines yields nearly 8% improved cycle counts for for the 3 pipe stage case and 2.5% for the 2 pipe stage configuration. 
+Overall, this is a good improvement particularly for the three pipe stage case. CPI numbers have gone down, cycles have gone down and we have even save a couple of instructions from program code size. Just making these keyhole optimization changes in the multiply and divide routines yields 9% improved cycle counts for  the 3 pipe stage case and nearly 2.5% for the 2 pipe stage configuration. 
 
-In fact the OPC6 code tells us that predicated instructions aren't widely used, because in the OPC implementation and the proposed Ghyston operating mode the conditional execution is based on the standard flags. These could be updated as soon as a new instruction is executed, subject to that instruction's flag behaviour, so it's not possible to execute an instruction to, say, set the carry and then carry out a stream of instructions based on that carry value. It's more likely that the predication is used when traditionally just a single or pair of instructions might be skipped. 
+These improvements were just from modifying the inner loop of the multiply and divide routines. It would be tempting to think that there could be other places in the code where predication would improved the results further. In fact the OPC6 code tells us that predicated instructions aren't widely used. This is mainly because in both the OPC implementation and this proposed Ghyston operating mode the conditional execution is based on the standard flags. These flags are updated each time a new instruction is executed, subject to that instruction's flag behaviour. So, it's not possible to execute an instruction to, say, set the carry and then carry out a stream of instructions based on that carry value. This limited kind of predication is good at 'skipping' one or two instructions, but no more than that. A more sophisticated scheme with sticky predicates might be worth looking at later.
 
-Just for reference then, the code blocks below shows statistics pulled from running an OPC6 equivalent pi-spigot program, also calculating just 16 digits of Pi.
+Just for reference, the code blocks below shows statistics pulled from running an OPC6 equivalent pi-spigot program, also calculating just 16 digits of Pi.
 
 #### Static Code Analysis
 
@@ -173,7 +173,7 @@ Jumps                     :         13
 Short Branches            :          7
 ```
 
-This data shows that predication was used for just 23 of the 143 instructions in the total program. Most of the predicated instructions were actually used to implement jumps and branches. (Remember that on OPC6 a branch is essentially and addition operation using PC as a source and the destination register.) Only 3 predicated instructions were used where a register other than the PC was the destination, and only the NZ, C and Z conditions were ever used as pre-conditions.  
+This data shows that predication was used for 23 of the 143 instructions in the total program, but that most of these were used to implement jumps and branches. (Remember that on OPC6 a branch is essentially and addition operation using PC as a source and the destination register.) Only 3 predicated instructions were used where a register other than the PC was the destination. 
 
 #### Dynamic Code Analysis
 
@@ -236,7 +236,7 @@ Short Branches            :       3027
 
 Although only 23 predicated instructions were used, they make up 33.8% of the total executed instruction count. Furthermore although just 3 of those instructions were non-branch/jump operations -  these instructions were the ones in the inner loop of the multiply and divide operations discussed here - they make up 28K of the 37K predicated instructions, and over 25% of the total instruction count. 
 
-Based on these statistics, it's unlikely that there are many more opportunities to use these simple predicated instructions in the Pi program for Ghyston. Once ADDIF and SUBIF are implemented and used in the integer arithmetic routines then that all of the benefit would be achieved. 
+Based on these statistics, it's unlikely that there are many more opportunities to use these simple predicated instructions in the Pi program for Ghyston. Once ADDIF and SUBIF are implemented and used in the integer arithmetic routines then all the benefit seen above has already been achieved.. 
 
 ### Cost of Implementation
 

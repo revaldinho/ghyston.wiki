@@ -78,7 +78,7 @@ The assembler provides a number of synonyms which can be used to save some typin
 | RET [Rs]           | JR AL Rs              | return from subroutine using Rlink (R14) unless another register is specified |
 | MOV Rd, imm        | MOVI Rd, Imm          | load register Rd with 16b immediate value                    |
 | MOV Rd, Rs         | OR Rd, Rs, 0          | copy register Rs into register Rd                            |
-| NOT Rd, Rs         | XOR Rd, Rs, -1        | bitwise invertion of register Rs into register Rd            |
+| NOT Rd, Rs         | XOR Rd, Rs, -1        | bitwise inversion of register Rs into register Rd            |
 
 
 ## Assembler Directives
