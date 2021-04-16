@@ -83,7 +83,9 @@ All optional instructions in the evaluations below are compared for both pipelin
 
 ![ZLoopEval](ZLoopEval.png)
 
-ZLOOP appears to be a very effective addition to the instruction set. There is some loss of MHz in the two state pipeline case, but even this is more than offset by the overall improvement in cycle efficiency. The instruction has a big impact on execution time for a number of benchmarks and particularly those using the software multiply, divide and square root routines all of which get a major boost. 
+ZLOOP appears to be a very effective addition to the instruction set. The instruction has a big impact on execution time for a number of benchmarks and particularly those using the software multiply, divide and square root routines all of which get a major boost. 
+
+For the three pipe stage case, there is no loss in MHz and an significant overall improvement in performance across the entire benchmark suite. For the Two pipe stage case however, cycle improvement gains are smaller (because the penalty for branching is less) and there is some loss of MHz which means that the overall performance is slightly down on the basic machine.
 
 The cost of adding ZLOOP is in the additional 32b loop start and end address registers and some comparison and PC muxing logic.
 
@@ -101,7 +103,7 @@ The DJXX instructions work well together with the ZLOOP, so if we consider the t
 
 ![ZLoopDJEval](ZLoopDJEval.png)
 
-Again, the cycle efficiency improvements are impressive - 19-23% for specific benchmarks in both pipe configurations. However, the overall MHz number has tumbled a little further again in the 2 pipe-stage case, and MHz speeds are not as good as they were for ZLOOP alone. The case for including DJXX is not compelling, unless the RTL can be tweaked to improve timing and that is certainly a possibility. Perhaps sticking with just one of the DJNZ/Z and DJMI/PL pair will make that easier.
+Again, the cycle efficiency improvements are impressive - 16-21% for specific benchmarks in both pipe configurations. However, the overall MHz number has tumbled a little further again in the 2 pipe-stage case, and MHz speeds are not as good as they were for ZLOOP alone. The case for including DJXX is not compelling, unless the RTL can be tweaked to improve timing and that is certainly a possibility. Perhaps sticking with just one of the DJNZ/Z and DJMI/PL pair will make that easier.
 
 #### MUL - Hardware Multiplication
 
@@ -163,7 +165,7 @@ The improvement in cycle efficiency for the nqueens test is clear at 6-7%, depen
 
 #### Full Range Barrel Shifting
 
-Finally, synthesis was done for a full 32 place barrel shifter and one restricted to just 16 places, but the benchmarks haven't been run with this change yet.
+Finally, synthesis was done for a full 32 place barrel shifter and one restricted to just 16 places.
 
 | Shift Range             | 2 Pipe Stage | 3 Pipe Stage |
 | ----------------------- | ------------ | ------------ |
@@ -172,6 +174,10 @@ Finally, synthesis was done for a full 32 place barrel shifter and one restricte
 | Performance Improvement | -8.23%       | -5.21%       |
 
 Loss in maximum frequency is significant here, particularly for the 2 pipe stage case. It's unlikely that any of the benchmarks in this particular basket would offset the MHz drop with improved cycle efficiency.
+
+![Shift32Eval](Shift32Eval.png)
+
+Indeed, running over the whole benchmark suite there are some cycle improvements, particularly in tests using the integer division routine, but they are not enough to offset the loss in MHz in either pipe stage configuration.
 
 Limiting shifts to 16 places isn't a major restriction - it's easy to use two instructions to get a 32 place shift - although it is inconvenient from a programming point of view, particularly for byte handling using the word-wide load/store operations. 
 
